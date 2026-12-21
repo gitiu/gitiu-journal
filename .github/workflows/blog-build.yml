@@ -21,38 +21,51 @@ jobs:
     outputs:
       publish: ${{ steps.release.outputs.publish }}
       paths: ${{ steps.release.outputs.paths }}
-    permissions: write-all
+    permissions:
+      contents: write
+      pages: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Pages
         id: pages
-        uses: actions/configure-pages@v4
+        uses: actions/configure-pages@v5
 
       - name: Get config.json
         run: |
           echo "====== check config.josn file ======"
           cat config.json
           echo "====== check config.josn end  ======"
-          sudo apt-get install jq
+          command -v jq >/dev/null
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
       - name: Clone source code
+        env:
+          BLOG_ENGINE_TOKEN: ${{ secrets.BLOG_ENGINE_TOKEN }}
         run: |
+          set -euo pipefail
           BLOG_ENGINE_REPOSITORY=$(jq -r ".BLOG_ENGINE_REPOSITORY // \"gitiu/gitiu-blog-engine\"" config.json)
           BLOG_ENGINE_VERSION=$(jq -r ".BLOG_ENGINE_VERSION" config.json)
-          git clone https://x-access-token:${{ secrets.BLOG_ENGINE_TOKEN }}@github.com/${BLOG_ENGINE_REPOSITORY}.git /opt/blog-engine;
+          cat > "$RUNNER_TEMP/git-askpass.sh" <<'EOF'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' 'x-access-token' ;;
+            *) printf '%s\n' "$BLOG_ENGINE_TOKEN" ;;
+          esac
+          EOF
+          chmod 700 "$RUNNER_TEMP/git-askpass.sh"
+          GIT_ASKPASS="$RUNNER_TEMP/git-askpass.sh" GIT_TERMINAL_PROMPT=0 git clone "https://github.com/${BLOG_ENGINE_REPOSITORY}.git" /opt/blog-engine
           cd /opt/blog-engine/
           if [ "$BLOG_ENGINE_VERSION" = 'last' ]; then
-            lastTag=$(git describe --tags `git rev-list --tags --max-count=1`)
-            git checkout $lastTag
+            lastTag=$(git describe --tags "$(git rev-list --tags --max-count=1)")
+            git checkout "$lastTag"
           else
-            git checkout $BLOG_ENGINE_VERSION
+            git checkout "$BLOG_ENGINE_VERSION"
           fi;
 
       - name: Install dependencies
@@ -63,7 +76,13 @@ jobs:
 
       - name: Generate new html
         run: |
-          cp -r ./* /opt/blog-engine/
+          set -euo pipefail
+          cp config.json /opt/blog-engine/config.json
+          rm -rf /opt/blog-engine/static /opt/blog-engine/tools
+          mkdir -p /opt/blog-engine/static /opt/blog-engine/tools
+          cp -a static/. /opt/blog-engine/static/
+          cp -a tools/. /opt/blog-engine/tools/
+          if [ -f blogBase.json ]; then cp blogBase.json /opt/blog-engine/blogBase.json; fi
           cd /opt/blog-engine/
           python blog_engine.py ${{ secrets.GITHUB_TOKEN }} ${{ github.repository }} --issue_number '${{ github.event.issue.number }}'
           python - <<'PY'
@@ -87,7 +106,8 @@ jobs:
           Path("static/gitiu-post-meta.json").write_text(meta, encoding="utf-8")
           Path("docs/gitiu-post-meta.json").write_text(meta, encoding="utf-8")
           PY
-          cp -a /opt/blog-engine/docs ${{ github.workspace }} 
+          rm -rf "${{ github.workspace }}/docs" "${{ github.workspace }}/backup"
+          cp -a /opt/blog-engine/docs "${{ github.workspace }}/docs"
           if [ -d /opt/blog-engine/static/pages ]; then
             cp -a /opt/blog-engine/static/pages/. ${{ github.workspace }}/docs/
           fi
@@ -103,7 +123,7 @@ jobs:
           git config --local user.name "${{ github.repository_owner }}"
           git add .
           git commit -a -m '🎉auto update by blog engine action' || echo "nothing to commit"
-          git push || echo "nothing to push"
+          git push
           sleep 3
           
       - name: Check published content before scheduled deployment
@@ -121,7 +141,7 @@ jobs:
 
       - name: Upload artifact
         if: steps.release.outputs.publish == 'true'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: 'docs/.'
           
