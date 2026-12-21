@@ -15,3 +15,7 @@
 <tr><td><code>2025-07-11</code></td><td><a href="https://www.gitiu.com/post/13.html">星河揉碎，落一场雨</a></td></tr>
 <tr><td><code>2025-07-06</code></td><td><a href="https://www.gitiu.com/post/12.html">看海</a></td></tr>
 </table>
+
+## 发文与维护
+
+[写文章](https://github.com/gitiu/gitiu-journal/issues/new?labels=%E6%96%87%E7%AB%A0) · [发说说](https://github.com/gitiu/gitiu-journal/issues/new?labels=%E8%AF%B4%E8%AF%B4) · [维护说明](MAINTENANCE.md) · [发布进度](https://github.com/gitiu/gitiu-journal/actions/workflows/blog-build.yml)
