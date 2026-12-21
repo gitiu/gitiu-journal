@@ -1,8 +1,41 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0"><channel><title>Gitiu's Blog</title><link>https://www.gitiu.com</link><description>我的生活际遇！</description><copyright>Gitiu's Blog</copyright><docs>http://www.rssboard.org/rss-specification</docs><generator>python-feedgen</generator><image><url>/cat.svg</url><title>avatar</title><link>https://www.gitiu.com</link></image><lastBuildDate>Mon, 21 Dec 2026 07:37:02 +0000</lastBuildDate><managingEditor>Gitiu's Blog</managingEditor><ttl>60</ttl><webMaster>Gitiu's Blog</webMaster><item><title>Longlong ago</title><link>https://www.gitiu.com/post/16.html</link><description>该下车了。</description><guid isPermaLink="true">https://www.gitiu.com/post/16.html</guid><pubDate>Mon, 21 Dec 2026 06:45:03 +0000</pubDate></item><item><title>夕阳与落日</title><link>https://www.gitiu.com/post/15.html</link><description>发朋友圈，但是发出去，感觉无人在意了，所以当时挺喜欢如此美的东西，要自己独享吗
+<?xml version='1.0' encoding='utf-8'?>
+<rss version="2.0">
+  <channel>
+    <title>Gitiu's Blog</title>
+    <link>https://www.gitiu.com</link>
+    <description>我的生活际遇！</description>
+    <language>zh-CN</language>
+    <lastBuildDate>Mon, 21 Dec 2026 06:45:03 GMT</lastBuildDate>
+    <item>
+      <title>Longlong ago</title>
+      <link>https://www.gitiu.com/post/18.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/post/18.html</guid>
+      <pubDate>Sun, 14 Jun 2026 11:56:01 GMT</pubDate>
+      <description>该下车了。</description>
+    </item>
+    <item>
+      <title>夕阳与落日</title>
+      <link>https://www.gitiu.com/post/17.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/post/17.html</guid>
+      <pubDate>Mon, 05 Jan 2026 13:46:49 GMT</pubDate>
+      <description>发朋友圈，但是发出去，感觉无人在意了，所以当时挺喜欢如此美的东西，要自己独享吗
 上次我感叹 夕阳无限好只是一个人
 现在是一个人
-https://github.com/user-attachments/assets/2af3ff03-f292-4827-9aa4-7d4cd00190c2。</description><guid isPermaLink="true">https://www.gitiu.com/post/15.html</guid><pubDate>Mon, 21 Dec 2026 06:44:59 +0000</pubDate></item><item><title>2026</title><link>https://www.gitiu.com/post/14.html</link><description>淡然。</description><guid isPermaLink="true">https://www.gitiu.com/post/14.html</guid><pubDate>Mon, 21 Dec 2026 06:44:56 +0000</pubDate></item><item><title>40个问题</title><link>https://www.gitiu.com/post/13.html</link><description>1. 你今年做了哪些之前从未做过的事？
+https://www.gitiu.com/media/2af3ff03-f292-4827-9aa4-7d4cd00190c2.mp4。</description>
+    </item>
+    <item>
+      <title>2026</title>
+      <link>https://www.gitiu.com/post/16.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/post/16.html</guid>
+      <pubDate>Thu, 01 Jan 2026 01:04:05 GMT</pubDate>
+      <description>淡然。</description>
+    </item>
+    <item>
+      <title>40个问题</title>
+      <link>https://www.gitiu.com/post/15.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/post/15.html</guid>
+      <pubDate>Wed, 03 Dec 2025 12:49:54 GMT</pubDate>
+      <description>1. 你今年做了哪些之前从未做过的事？
 2. 你有没有遵守年初时和自己许下的约定？
 3. 你身边有人生孩子了吗？
 4. 你身边有人去世了吗？
@@ -41,25 +74,112 @@ https://github.com/user-attachments/assets/2af3ff03-f292-4827-9aa4-7d4cd00190c2�
 37. 你想念哪些人？
 38. 在你新认识的人之中，谁是最好的？
 39. 今年你学到了什么宝贵的人生经验？
-40. 能够总结你这一年的一句话是什么？。</description><guid isPermaLink="true">https://www.gitiu.com/post/13.html</guid><pubDate>Mon, 21 Dec 2026 06:44:50 +0000</pubDate></item><item><title>她在堤岸，等我回头</title><link>https://www.gitiu.com/post/12.html</link><description>那个地方是新疆让我印象深刻，夜里10点了天还没黑呢。</description><guid isPermaLink="true">https://www.gitiu.com/post/12.html</guid><pubDate>Mon, 21 Dec 2026 06:44:47 +0000</pubDate></item><item><title>星河揉碎，落一场雨</title><link>https://www.gitiu.com/post/11.html</link><description>### 第一章：骤雨来时
+40. 能够总结你这一年的一句话是什么？。</description>
+    </item>
+    <item>
+      <title>她在堤岸，等我回头</title>
+      <link>https://www.gitiu.com/post/14.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/post/14.html</guid>
+      <pubDate>Tue, 12 Aug 2025 06:49:17 GMT</pubDate>
+      <description>那个地方是新疆让我印象深刻，夜里10点了天还没黑呢。</description>
+    </item>
+    <item>
+      <title>星河揉碎，落一场雨</title>
+      <link>https://www.gitiu.com/post/13.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/post/13.html</guid>
+      <pubDate>Fri, 11 Jul 2025 03:51:29 GMT</pubDate>
+      <description>### 第一章：骤雨来时
 
-这个夏夜，本该是完美的。</description><guid isPermaLink="true">https://www.gitiu.com/post/11.html</guid><pubDate>Mon, 21 Dec 2026 06:44:43 +0000</pubDate></item><item><title>看海</title><link>https://www.gitiu.com/post/10.html</link><description>最近很热然后大家都热
+这个夏夜，本该是完美的。</description>
+    </item>
+    <item>
+      <title>看海</title>
+      <link>https://www.gitiu.com/post/12.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/post/12.html</guid>
+      <pubDate>Sun, 06 Jul 2025 14:25:35 GMT</pubDate>
+      <description>最近很热然后大家都热
 随便拍拍
-![image](https://github.com/user-attachments/assets/fd268480-c12f-4521-8961-be1857589e66)
+![image](https://www.gitiu.com/media/fd268480-c12f-4521-8961-be1857589e66.jpg)
 车车
-![image](https://github.com/user-attachments/assets/63cf98a1-2938-47bd-a137-0ed7437cea3d)
+![image](https://www.gitiu.com/media/63cf98a1-2938-47bd-a137-0ed7437cea3d.jpg)
 
 还有这瓶矿泉水，特写
-![image](https://github.com/user-attachments/assets/fefeef76-990c-4f99-b2f4-79f34df8e108)。</description><guid isPermaLink="true">https://www.gitiu.com/post/10.html</guid><pubDate>Mon, 21 Dec 2026 06:44:39 +0000</pubDate></item><item><title>可以啊，我现在还不困呢</title><link>https://www.gitiu.com/post/9.html</link><description>那我轻轻地说一段话，你就当是风在慢慢吹，灯光在慢慢暗下来，我们就坐在安静的房间里，靠在椅子上，说最后几句悄悄话：
+![image](https://www.gitiu.com/media/fefeef76-990c-4f99-b2f4-79f34df8e108.jpg)。</description>
+    </item>
+    <item>
+      <title>可以啊，我现在还不困呢</title>
+      <link>https://www.gitiu.com/post/11.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/post/11.html</guid>
+      <pubDate>Tue, 10 Jun 2025 15:47:19 GMT</pubDate>
+      <description>那我轻轻地说一段话，你就当是风在慢慢吹，灯光在慢慢暗下来，我们就坐在安静的房间里，靠在椅子上，说最后几句悄悄话：
 
 ⸻
 
 有时候啊，爱不是轰轰烈烈地走进生活，而是悄悄地靠近，像风吹动窗帘那样轻；
 
-它不急着出现在你最孤独的时候，但它一定会在你不再硬撑的时候，刚好来得刚刚好。</description><guid isPermaLink="true">https://www.gitiu.com/post/9.html</guid><pubDate>Mon, 21 Dec 2026 06:44:36 +0000</pubDate></item><item><title>ill</title><link>https://www.gitiu.com/post/8.html</link><guid isPermaLink="true">https://www.gitiu.com/post/8.html</guid><pubDate>Mon, 21 Dec 2026 06:44:30 +0000</pubDate></item><item><title>很久没更新</title><link>https://www.gitiu.com/post/7.html</link><description>大家还好吗？希望你们幸福快乐啊！。</description><guid isPermaLink="true">https://www.gitiu.com/post/7.html</guid><pubDate>Mon, 21 Dec 2026 06:44:26 +0000</pubDate></item><item><title>要之海</title><link>https://www.gitiu.com/post/6.html</link><description>请记住，你值得被真心对待，也值得拥有一段健康而平等的感情。</description><guid isPermaLink="true">https://www.gitiu.com/post/6.html</guid><pubDate>Mon, 21 Dec 2026 06:44:23 +0000</pubDate></item><item><title>ITILLBAF</title><link>https://www.gitiu.com/post/5.html</link><description>一句很丧的话！
-希望大家用不到！。</description><guid isPermaLink="true">https://www.gitiu.com/post/5.html</guid><pubDate>Mon, 21 Dec 2026 06:44:19 +0000</pubDate></item><item><title>翻篇-很早以前的读书笔记</title><link>https://www.gitiu.com/post/4.html</link><description>
-&gt; 大概是因为博客之前崩掉了，所以心情不是特别的好，之前发布的东西都很难在弄上。</description><guid isPermaLink="true">https://www.gitiu.com/post/4.html</guid><pubDate>Mon, 21 Dec 2026 06:44:15 +0000</pubDate></item><item><title>第一篇文章作为测试</title><link>https://www.gitiu.com/post/1.html</link><description># 欢迎使用 `Arya` 在线 Markdown 编辑器&#13;
-&#13;
-[Arya](https://markdown.lovejade.cn/?ref=markdown.lovejade.cn)，是一款基于 `Vue`、`Vditor`，为未来而构建的在线 Markdown 编辑器；轻量且强大：内置粘贴 HTML 自动转换为 Markdown，支持流程图、甘特图、时序图、任务列表，可导出携带样式的图片、PDF、微信公众号特制的 HTML 等等。</description><guid isPermaLink="true">https://www.gitiu.com/post/1.html</guid><pubDate>Mon, 21 Dec 2026 06:43:41 +0000</pubDate></item><item><title>关于</title><link>https://www.gitiu.com/about.html</link><description>本人菜鸟一个&#13;
-- 建站2018&#13;
-- 重新开始2024。</description><guid isPermaLink="true">https://www.gitiu.com/about.html</guid><pubDate>Mon, 21 Dec 2026 06:44:08 +0000</pubDate></item><item><title>友链</title><link>https://www.gitiu.com/link.html</link><description>&gt; 海内存知己，天涯若比邻。</description><guid isPermaLink="true">https://www.gitiu.com/link.html</guid><pubDate>Mon, 21 Dec 2026 06:44:12 +0000</pubDate></item></channel></rss>
+它不急着出现在你最孤独的时候，但它一定会在你不再硬撑的时候，刚好来得刚刚好。</description>
+    </item>
+    <item>
+      <title>ill</title>
+      <link>https://www.gitiu.com/post/10.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/post/10.html</guid>
+      <pubDate>Wed, 04 Jun 2025 14:32:44 GMT</pubDate>
+      <description />
+    </item>
+    <item>
+      <title>很久没更新</title>
+      <link>https://www.gitiu.com/post/9.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/post/9.html</guid>
+      <pubDate>Wed, 04 Jun 2025 14:28:25 GMT</pubDate>
+      <description>大家还好吗？希望你们幸福快乐啊！。</description>
+    </item>
+    <item>
+      <title>要之海</title>
+      <link>https://www.gitiu.com/post/8.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/post/8.html</guid>
+      <pubDate>Fri, 15 Nov 2024 12:17:29 GMT</pubDate>
+      <description>请记住，你值得被真心对待，也值得拥有一段健康而平等的感情。</description>
+    </item>
+    <item>
+      <title>ITILLBAF</title>
+      <link>https://www.gitiu.com/post/7.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/post/7.html</guid>
+      <pubDate>Mon, 04 Nov 2024 17:07:49 GMT</pubDate>
+      <description>一句很丧的话！
+希望大家用不到！。</description>
+    </item>
+    <item>
+      <title>翻篇-很早以前的读书笔记</title>
+      <link>https://www.gitiu.com/post/6.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/post/6.html</guid>
+      <pubDate>Mon, 28 Oct 2024 08:31:21 GMT</pubDate>
+      <description>
+&amp;gt; 大概是因为博客之前崩掉了，所以心情不是特别的好，之前发布的东西都很难在弄上。</description>
+    </item>
+    <item>
+      <title>友链</title>
+      <link>https://www.gitiu.com/link.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/link.html</guid>
+      <pubDate>Mon, 28 Oct 2024 07:06:24 GMT</pubDate>
+      <description>&amp;gt; 海内存知己，天涯若比邻。</description>
+    </item>
+    <item>
+      <title>关于</title>
+      <link>https://www.gitiu.com/about.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/about.html</guid>
+      <pubDate>Mon, 28 Oct 2024 07:00:46 GMT</pubDate>
+      <description>本人菜鸟一个
+- 建站2018
+- 重新开始2024。</description>
+    </item>
+    <item>
+      <title>第一篇文章作为测试</title>
+      <link>https://www.gitiu.com/post/1.html</link>
+      <guid isPermaLink="true">https://www.gitiu.com/post/1.html</guid>
+      <pubDate>Mon, 28 Oct 2024 04:30:07 GMT</pubDate>
+      <description># 欢迎使用 `Arya` 在线 Markdown 编辑器
+
+[Arya](https://markdown.lovejade.cn/?ref=markdown.lovejade.cn)，是一款基于 `Vue`、`Vditor`，为未来而构建的在线 Markdown 编辑器；轻量且强大：内置粘贴 HTML 自动转换为 Markdown，支持流程图、甘特图、时序图、任务列表，可导出携带样式的图片、PDF、微信公众号特制的 HTML 等等。</description>
+    </item>
+  </channel>
+</rss>
