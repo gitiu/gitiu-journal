@@ -1,5 +1,6 @@
 """Check the staged journal after prerendering, without a browser or network."""
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
@@ -9,8 +10,6 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-SITE = "https://www.gitiu.com/"
-REPO = "gitiu/gitiu-journal"
 LOCAL = timezone(timedelta(hours=8))
 
 
@@ -24,10 +23,12 @@ def read_json(path):
 
 
 class Page(HTMLParser):
-    def __init__(self, name, canonical):
+    def __init__(self, name, site, canonical_route=None):
         super().__init__()
         self.name = name
-        self.url = SITE + name
+        self.url = site + name
+        origin = urlsplit(site)
+        self.origin = (origin.scheme, origin.netloc)
         self.canonicals = []
         self.share_types = []
         self.share_images = []
@@ -44,6 +45,7 @@ class Page(HTMLParser):
         self.in_byline_date = False
         self.feed((DOCS / name).read_text(encoding="utf-8"))
         self.close()
+        canonical = site + (name if canonical_route is None else canonical_route)
         require(self.canonicals == [canonical], f"{name}: expected one canonical link to {canonical}")
         expected_type = "article" if name.startswith("post/") else "website"
         require(self.share_types == [expected_type], f"{name}: missing share type")
@@ -53,7 +55,7 @@ class Page(HTMLParser):
 
     def local_target(self, href):
         target = urlsplit(urljoin(self.url, href))
-        if (target.scheme, target.netloc) != ("https", urlsplit(SITE).netloc):
+        if (target.scheme, target.netloc) != self.origin:
             return None
         path = (DOCS / unquote(target.path).lstrip("/")).resolve()
         require(path.is_relative_to(DOCS) and path.exists(), f"{self.name}: broken link {href}")
@@ -102,8 +104,12 @@ class Page(HTMLParser):
             self.entries[-1] = (self.archive_path, attrs.get("datetime", ""))
         elif tag == "time" and any("byline" in names for _, names in self.divs):
             self.in_byline_date = True
-        elif tag == "img" and "gitiu-brand-logo" not in classes:
-            self.images.append(attrs)
+        elif tag == "img":
+            if "gitiu-brand-logo" in classes:
+                logo = self.local_target(attrs.get("src", ""))
+                require(logo and logo.is_file(), f"{self.name}: expected a local brand logo")
+            else:
+                self.images.append(attrs)
 
     def handle_endtag(self, tag):
         if tag == "div" and self.divs:
@@ -117,11 +123,11 @@ class Page(HTMLParser):
         if self.in_byline_date and data.strip():
             self.dates.append(data.strip())
 
-    def check_entry(self, number, entry):
-        source = f"https://github.com/{REPO}/issues/{number}"
+    def check_entry(self, number, entry, repo):
+        source = f"https://github.com/{repo}/issues/{number}"
         require(entry["postSourceUrl"] == source and self.discussion_links == [source],
                 f"{self.name}: wrong GitHub link for Issue #{number}")
-        require(self.buttons == [(REPO, number)], f"{self.name}: wrong comment button")
+        require(self.buttons == [(repo, number)], f"{self.name}: wrong comment button")
         require(self.comment_lists == 1 and self.comment_count == entry["commentNum"],
                 f"{self.name}: expected {entry['commentNum']} static comments, got {self.comment_count}")
         if self.name.startswith("post/"):
@@ -133,10 +139,10 @@ class Page(HTMLParser):
                             f"{self.name}: missing responsive image attributes")
 
 
-def check_feed(entries):
+def check_feed(entries, site):
     rss = ElementTree.parse(DOCS / "rss.xml").getroot()
     require(rss.tag == "rss" and rss.get("version") == "2.0", "Expected RSS 2.0")
-    expected = {SITE + entry["postUrl"]: entry for entry in entries.values()}
+    expected = {site + entry["postUrl"]: entry for entry in entries.values()}
     require(len(expected) == len(entries), "Multiple Issues share a publication URL")
     for item in rss.findall("./channel/item"):
         url = item.findtext("link")
@@ -155,6 +161,8 @@ def check_output():
         "publication.json", "blogBase.json", "render.json", "requirements.txt",
     }
     source_extensions = {".py", ".pyc", ".pyi", ".pyw", ".sh", ".ps1", ".yml", ".yaml", ".md"}
+    require((DOCS / "gitiu-demos.css").is_file() == (DOCS / "gitiu-demos.js").is_file(),
+            "Incomplete demo assets")
     for file in DOCS.rglob("*"):
         require(not file.is_symlink(), f"Unexpected symlink {file}")
         require(file.name not in private_names and file.suffix.lower() not in source_extensions,
@@ -163,12 +171,30 @@ def check_output():
 
 def main():
     config = read_json(ROOT / "config.json")
+    home = config["homeUrl"]
+    origin = urlsplit(home)
+    require(
+        origin.scheme == "https"
+        and origin.hostname
+        and origin.username is None
+        and origin.password is None
+        and origin.path in ("", "/")
+        and not re.search(r"[\s\\?#]", home),
+        "homeUrl must be an HTTPS site root",
+    )
+    site = home.rstrip("/") + "/"
+    repo = config.get("repository")
+    require(
+        isinstance(repo, str)
+        and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+", repo)
+        and repo.rsplit("/", 1)[1] not in (".", ".."),
+        "repository must be a GitHub owner/repo name",
+    )
     mapping = read_json(ROOT / "publication.json")
     base = read_json(ROOT / "blogBase.json")
     posts = base["postListJson"]
     pages = base["singeListJson"]
     entries = posts | pages
-    require(config["homeUrl"].rstrip("/") + "/" == SITE, "Unexpected journal origin")
     require(posts and posts.keys().isdisjoint(pages), "Empty post list or duplicate Issue")
     require({p["postUrl"] for p in pages.values()} == {s + ".html" for s in config["singlePage"]},
             "Incomplete standalone pages")
@@ -195,16 +221,16 @@ def main():
             require(all(index[key][k] == post[k] for k in ("postUrl", "postTitle", "createdDate")),
                     f"{filename}: wrong metadata for {key}")
 
-    Page("index.html", SITE)
+    Page("index.html", site, "")
     page_count = 1 + (len(posts) - 1) // config["onePageListNum"]
     pagination = {f"page{n}.html" for n in range(2, page_count + 1)}
     require(pagination == {p.name for p in DOCS.glob("page[0-9]*.html")}, "Incorrect pagination")
     for name in sorted(pagination):
-        Page(name, SITE + name)
-    Page("talk.html", SITE + "talk.html")
+        Page(name, site)
+    Page("talk.html", site)
     if (DOCS / "pages/talk.html").exists():
-        Page("pages/talk.html", SITE + "talk.html")
-    archive = Page("tag.html", SITE + "tag.html")
+        Page("pages/talk.html", site, "talk.html")
+    archive = Page("tag.html", site)
     expected_archive = sorted((p["postUrl"], p["createdDate"]) for p in posts.values())
     require(sorted(archive.entries) == expected_archive, "Incorrect dates or entries in static archive")
 
@@ -217,8 +243,8 @@ def main():
                     f"Issue #{number}: original permalink or timestamp changed")
         date = datetime.fromtimestamp(entry["createdAt"], LOCAL).date().isoformat()
         require(entry["createdDate"] == date, f"{path}: expected local date {date}")
-        Page(path, SITE + path).check_entry(number, entry)
-    check_feed(entries)
+        Page(path, site).check_entry(number, entry, repo)
+    check_feed(entries, site)
     print(f"Verified {len(posts)} posts, {len(pages)} standalone pages, archive, comments and RSS")
 
 

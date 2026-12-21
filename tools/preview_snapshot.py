@@ -7,7 +7,6 @@ from html import escape
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-REPO = "gitiu/gitiu-journal"
 LOCAL = timezone(timedelta(hours=8))
 INDEX_FIELDS = ("labels", "postTitle", "postUrl", "createdDate", "dateLabelColor")
 COLORS = {
@@ -73,9 +72,6 @@ $$
 s = \sum_{i=1}^{n} d_i
 $$
 
-## 河岸相册
-
-下面使用仓库中的站内图片测试灯箱。
 """
 
 LONG_HTML = r"""<h2>河边的书桌</h2>
@@ -91,8 +87,6 @@ distance = sum(segments)
 print(f"今天走了 {distance} 米")</code></pre>
 <p>行走速度可写作 <math-renderer>$v = s / t$</math-renderer>。再看这里的一行独立公式。</p>
 <math-renderer>$$s = \sum_{i=1}^{n} d_i$$</math-renderer>
-<h2>河岸相册</h2>
-<p>下面使用仓库中的站内图片测试灯箱。</p>
 """
 
 
@@ -106,11 +100,10 @@ def write_json(path: Path, data: dict) -> None:
 
 def long_article(project: Path) -> tuple[str, str]:
     images = sorted((project / "static" / "media").glob("*.jpg"))[:3]
-    if len(images) < 2:
-        raise ValueError(
-            "The preview gallery needs two or more JPG files in static/media"
-        )
     markdown, html = LONG_MARKDOWN, LONG_HTML
+    if images:
+        markdown += "## 河岸相册\n\n下面使用仓库中的站内图片测试灯箱。\n"
+        html += "<h2>河岸相册</h2>\n<p>下面使用仓库中的站内图片测试灯箱。</p>\n"
     for number, image in enumerate(images, 1):
         name = f"样片 {number}"
         markdown += f"\n![{name}](/media/{image.name})\n"
@@ -154,6 +147,7 @@ def write_feed(path: Path, config: dict, entries: list[dict]) -> None:
 def make_snapshot(project: Path, output: Path) -> None:
     """Create a new renderer snapshot from fictional content and local photos."""
     config = json.loads((project / "config.json").read_bytes())
+    repo = config["repository"]
     date_colors = config["yearColorList"]
     long_markdown, long_html = long_article(project)
     friend_markdown, friend_html = friend_list()
@@ -212,14 +206,14 @@ def make_snapshot(project: Path, output: Path) -> None:
             **info,
             "createdAt": int(date.timestamp()),
             "top": int(index == 0),
-            "postSourceUrl": f"https://github.com/{REPO}/issues/{number}",
+            "postSourceUrl": f"https://github.com/{repo}/issues/{number}",
             "wordCount": len(markdown),
         }
         if not is_page:
             metadata[key] = info
         rendering[route] = {
             "number": number,
-            "repo": REPO,
+            "repo": repo,
             "title": title,
             "html": html,
             "comments": comments,

@@ -6,6 +6,7 @@ on:
     paths:
       - config.json
       - publication.json
+      - engine/**
       - static/**
       - tools/**
       - .github/workflows/blog-build.yml
@@ -26,7 +27,7 @@ concurrency:
 jobs:
   build:
     if: >-
-      github.repository == 'gitiu/gitiu-journal' && github.ref == 'refs/heads/main' &&
+      github.ref == 'refs/heads/main' &&
       (github.event_name == 'schedule' || github.event.sender.id == github.event.repository.owner.id) &&
       !github.event.issue.pull_request
     runs-on: ubuntu-24.04
@@ -36,6 +37,7 @@ jobs:
       issues: read
     outputs:
       base: ${{ steps.source.outputs.commit }}
+      site_origin: ${{ steps.engine.outputs.site_origin }}
     steps:
       - name: Check out the latest journal
         id: source
@@ -44,17 +46,37 @@ jobs:
           ref: main
           persist-credentials: false
 
-      - name: Verify the engine revision
+      - name: Verify the repository, site and engine configuration
         id: engine
         run: |
           set -euo pipefail
-          revision=$(jq -er '.BLOG_ENGINE_VERSION | select(test("^[0-9a-f]{40}$"))' config.json)
-          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          if ! jq -e --arg repo "$GITHUB_REPOSITORY" \
+            '(.repository | ascii_downcase) == ($repo | ascii_downcase)' config.json >/dev/null; then
+            echo 'config.json repository must match the current GitHub repository' >&2
+            exit 1
+          fi
+          site_origin=$(python3 -B tools/warm-pages.py --origin)
+          printf 'site_origin=%s\n' "$site_origin" >> "$GITHUB_OUTPUT"
+          if jq -e 'has("engineRepository") or has("BLOG_ENGINE_VERSION")' config.json >/dev/null; then
+            if ! repository=$(jq -er '.engineRepository | strings | select(test("\\A[A-Za-z0-9-]+/[A-Za-z0-9_.-]+\\z"))' config.json) ||
+               ! revision=$(jq -er '.BLOG_ENGINE_VERSION | strings | select(test("\\A[0-9a-f]{40}\\z"))' config.json); then
+              echo 'Set both engineRepository (owner/repo) and BLOG_ENGINE_VERSION (full commit SHA), or omit both and include engine/' >&2
+              exit 1
+            fi
+            printf 'path=.engine\nrepository=%s\nrevision=%s\n' "$repository" "$revision" >> "$GITHUB_OUTPUT"
+          else
+            if [ ! -f engine/blog_engine.py ]; then
+              echo 'The bundled engine entry point engine/blog_engine.py is missing' >&2
+              exit 1
+            fi
+            printf 'path=engine\n' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Get the pinned engine
+        if: steps.engine.outputs.path == '.engine'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: gitiu/gitiu-blog-engine
+          repository: ${{ steps.engine.outputs.repository }}
           ref: ${{ steps.engine.outputs.revision }}
           token: ${{ secrets.BLOG_ENGINE_TOKEN }}
           persist-credentials: false
@@ -65,14 +87,15 @@ jobs:
           python-version: '3.11'
 
       - name: Check the engine offline
-        working-directory: .engine
+        working-directory: ${{ steps.engine.outputs.path }}
         run: python -B -m unittest discover -s tests
 
       - name: Generate a complete snapshot
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          ENGINE_PATH: ${{ steps.engine.outputs.path }}
         run: |
-          python -B .engine/blog_engine.py --repo "$GITHUB_REPOSITORY" --output "$RUNNER_TEMP/journal"
+          python -B "$ENGINE_PATH/blog_engine.py" --repo "$GITHUB_REPOSITORY" --output "$RUNNER_TEMP/journal"
 
       - name: Render pages and verify the complete site
         run: |
@@ -143,12 +166,14 @@ jobs:
 
       - name: Record the public tree
         id: release
+        env:
+          JOURNAL_ORIGIN: ${{ needs.build.outputs.site_origin }}
         run: |
           set -euo pipefail
           tree=$(git rev-parse HEAD:docs)
           publish=true
           if [ "$GITHUB_EVENT_NAME" = schedule ]; then
-            live=$(curl -fsS --max-time 10 https://www.gitiu.com/pages-revision.txt || true)
+            live=$(curl -fsS --max-time 10 "$JOURNAL_ORIGIN/pages-revision.txt" || true)
             if [ "$live" = "$tree" ]; then publish=false; fi
           fi
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
@@ -161,7 +186,7 @@ jobs:
           path: docs/
 
   deploy:
-    needs: publish
+    needs: [build, publish]
     if: needs.publish.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -180,6 +205,7 @@ jobs:
       - name: Check out the public page checker
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.build.outputs.base }}
           persist-credentials: false
           sparse-checkout: tools
 
@@ -187,5 +213,6 @@ jobs:
         timeout-minutes: 3
         continue-on-error: true
         env:
+          JOURNAL_ORIGIN: ${{ needs.build.outputs.site_origin }}
           JOURNAL_PATHS: ${{ needs.publish.outputs.paths }}
         run: python3 tools/warm-pages.py

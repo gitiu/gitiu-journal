@@ -5,6 +5,7 @@ on:
     paths:
       - config.json
       - publication.json
+      - engine/**
       - static/**
       - tools/**
       - .github/workflows/journal-check.yml
@@ -14,6 +15,7 @@ on:
     paths:
       - config.json
       - publication.json
+      - engine/**
       - static/**
       - tools/**
       - .github/workflows/journal-check.yml

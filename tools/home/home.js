@@ -3,11 +3,12 @@ const system = matchMedia('(prefers-color-scheme: dark)');
 const toggle = document.querySelector('#theme');
 
 const choice = new URLSearchParams(location.search).get('logo');
-const alternate = ['seal', 'fold'].includes(choice) && new Image(120, 36);
+const builtInLogo = document.querySelector('svg.gitiu-brand-logo');
+const alternate = builtInLogo && ['seal', 'fold'].includes(choice) && new Image(120, 36);
 if (alternate) {
   alternate.className = 'gitiu-brand-logo';
   alternate.alt = 'Gitiu';
-  document.querySelector('.gitiu-brand-logo').replaceWith(alternate);
+  builtInLogo.replaceWith(alternate);
 }
 
 function syncTheme() {

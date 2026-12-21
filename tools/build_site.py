@@ -1,10 +1,12 @@
 """Build a checked journal release or serve a local style preview."""
 
 import argparse
+import json
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import copy2, copytree, ignore_patterns
+from string import Template
 from subprocess import CalledProcessError, run
 from sys import executable, stderr
 from tempfile import TemporaryDirectory
@@ -42,6 +44,8 @@ def assemble(snapshot: Path, output: Path, *, local_images_only: bool = False) -
             .read_text(encoding="utf-8")
             .strip()
         )
+        config = json.loads((PROJECT / "config.json").read_bytes())
+        links = Template(links).substitute(repository=config["repository"])
         (stage / "README.md").write_text(
             f"{readme}\n\n{links}\n", encoding="utf-8", newline="\n"
         )

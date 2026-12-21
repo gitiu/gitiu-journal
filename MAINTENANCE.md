@@ -52,3 +52,9 @@ python3.11 -m venv .venv
 ```
 
 在 **Ports** 面板打开转发的 `4173` 端口。找不到时手动添加 `4173`，可见性选 **Private**。用完停止 Codespace。这是样例页面，正式博客仍由 **Publish journal** 更新。 [GitHub 端口转发说明](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace)
+
+## 从零搭建另一份博客
+
+到 [Gitiu Journal 1.0.0 发行页](https://github.com/gitiu/gitiu-blog-engine/releases/tag/v1.0.0) 下载 `Gitiu-Journal-1.0.0.zip`，解压后打开里面的 `MAINTENANCE.md`。发行页在私有引擎仓库里，用有权限的账号登录即可下载。要给其他人搭站，可以把 ZIP 分享给对方。
+
+这份启动包带引擎、模板、样式和发布工作流。新站使用自己的仓库及根域名，从空白 Issue 开始。

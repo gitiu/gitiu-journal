@@ -1,4 +1,5 @@
 {
+    "repository": "gitiu/gitiu-journal",
     "title": "Gitiu's Blog",
     "subTitle": "我的生活际遇！",
     "avatarUrl": "/cat.svg",
@@ -18,5 +19,10 @@
         "#1f883d",
         "#A333D0"
     ],
-    "BLOG_ENGINE_VERSION": "039f763848d3d196603dfa1b22a0dc9b05535f9e"
+    "BLOG_ENGINE_VERSION": "b69f56132a9f1719cd1452831aa4a8822ddd49e0",
+    "engineRepository": "gitiu/gitiu-blog-engine",
+    "friendCard": {
+        "avatar": "https://www.gitiu.com/logos/gitiu-neighbor.svg",
+        "desc": "谁能预测未来!"
+    }
 }

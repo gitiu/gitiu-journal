@@ -6,7 +6,7 @@ from collections import Counter
 from html import escape, unescape
 from pathlib import Path
 from string import Template
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urljoin, urlsplit
 
 from latex2mathml import exceptions as tex
 from latex2mathml.converter import convert
@@ -14,6 +14,7 @@ from rcssmin import cssmin
 from rjsmin import jsmin
 
 HERE = Path(__file__).resolve().parent
+DEFAULT_BRAND = "/logos/gitiu-cat.svg"
 
 
 def asset(name):
@@ -31,7 +32,17 @@ def template(name, **fields):
     return Template(source).substitute(fields)
 
 
-def brand():
+def brand(config):
+    path = config.get("brandLogo", DEFAULT_BRAND)
+    title = escape(config["title"])
+    if path == "":
+        return f'<span class="gitiu-brand-title">{title}</span>'
+    if path != DEFAULT_BRAND:
+        if not isinstance(path, str) or not path.startswith("/logos/"):
+            raise ValueError("brandLogo must be empty or a site path under /logos/")
+        if not re.fullmatch(r"/logos/[A-Za-z0-9_.-]+\.(?:svg|png|webp|jpe?g)", path):
+            raise ValueError("Invalid brandLogo path")
+        return f'<img class="gitiu-brand-logo" src="{escape(path)}" alt="{title}" width="120" height="36">'
     # The same paths work in both themes. Let CSS choose the colors before paint.
     logo = asset("../../static/logos/gitiu-cat.svg")
     logo = logo.replace('width="240" height="72"', 'class="gitiu-brand-logo" width="120" height="36"')
@@ -90,7 +101,7 @@ def archive(posts):
 <div class="SideNav">{body}</div><p class="notFind" hidden>没有找到匹配的文章，换个关键词试试。</p>'''
 
 
-def friends(body):
+def friends(body, config):
     entries = []
     for row in re.findall(r'<tr>(.*?)</tr>', body, re.DOTALL):
         link = re.search(r'<a href="([^"]+)"[^>]*>(.*?)</a>', row)
@@ -98,10 +109,12 @@ def friends(body):
             entries.append((*link.groups(), re.findall(r'<td[^>]*>(.*?)</td>', row)[-1]))
     rules = re.search(r'<h3>[^<]*友链申请</h3>(.*)', body, re.DOTALL)
     stamps = re.findall(r'<svg .*?</svg>', asset("stamps.svg.txt"), re.DOTALL)
+    home = config["homeUrl"].rstrip("/")
+    home_host = (urlsplit(home).hostname or "").removeprefix("www.")
     cards = []
     for url, name, desc in entries:
         site = urlsplit(unescape(url))
-        if site.scheme not in ("https", "http") or not site.hostname or site.hostname in ("gitiu.com", "www.gitiu.com"):
+        if site.scheme not in ("https", "http") or not site.hostname or site.hostname.removeprefix("www.") == home_host:
             continue
         stamp = stamps[len(cards) % len(stamps)]
         cards.append(f'''<a class="friend-card" href="{url}" rel="nofollow noopener noreferrer" target="_blank">
@@ -110,11 +123,34 @@ def friends(body):
 <span class="visit" aria-hidden="true">↗</span></a>''')
     if not cards or not rules:
         return body
-    details = rules[1].replace("[https://www.gitiu.com](https://www.gitiu.com)", "https://www.gitiu.com/")
+    own_url = escape(home)
+    details = rules[1].replace(f"[{own_url}]({own_url})", own_url + "/")
     return f'''<div class="friend-grid">{"".join(cards)}</div>
 <div class="exchange"><details class="friend-application"><summary>交换友链</summary>
 <div class="friend-rules">{details}</div></details>
 <button class="gitiu-control" id="copy-site">复制本站信息</button></div>'''
+
+
+def friend_script(config):
+    home = config["homeUrl"].rstrip("/") + "/"
+    fields = {
+        "name": config["title"],
+        "url": home,
+        "avatar": urljoin(home, config.get("avatarUrl", "/logos/mark.svg")),
+        "desc": config["subTitle"],
+    }
+    custom = config.get("friendCard", {})
+    if not isinstance(custom, dict):
+        raise TypeError("friendCard must be an object")
+    fields.update({key: custom[key] for key in fields if key in custom})
+    if not all(isinstance(value, str) for value in fields.values()):
+        raise ValueError("friendCard fields must be strings")
+    text = "\n".join(f"{key}: {value}" for key, value in fields.items())
+    # Encode JavaScript string delimiters and keep text from closing the HTML script.
+    literal = json.dumps(text, ensure_ascii=False).translate(
+        {ord("<"): r"\u003c", 0x2028: r"\u2028", 0x2029: r"\u2029"}
+    )
+    return asset("friends.js").replace("__FRIEND_CARD_TEXT__", literal)
 
 
 def formula(match):
@@ -138,8 +174,8 @@ def formula(match):
         return escape(text)
 
 
-def discussion(entry, kind):
-    repo = escape(entry["repo"])
+def discussion(entry, kind, config):
+    repo = escape(config["repository"])
     issue = entry["number"]
     label = "留言 / 申请友链" if kind == "link" else "评论"
     replies = []
@@ -153,13 +189,13 @@ def discussion(entry, kind):
 <div id="comments" class="markdown-body" hidden>{"".join(replies)}</div>'''
 
 
-def reading(entry, kind, post, scripts, styles):
+def reading(entry, kind, post, scripts, styles, config):
     body = re.sub(r"<math-renderer\b[^>]*>(.*?)</math-renderer>", formula, entry["html"], flags=re.DOTALL)
     extras = ""
     tools = ""
     if kind == "link":
-        body = friends(body)
-        scripts.append(asset("friends.js"))
+        body = friends(body, config)
+        scripts.append(friend_script(config))
         styles.append(asset("friends.css"))
     if '<img ' in body:
         styles.append(asset("viewer.css"))
@@ -171,7 +207,7 @@ def reading(entry, kind, post, scripts, styles):
         scripts.append(asset("toc.js"))
         tools = '''<div class="contents"><button class="gitiu-control toc-icon" aria-expanded="false"
 aria-label="文章目录" aria-controls="chapters">目录</button><nav id="chapters" hidden></nav></div>'''
-    comments = discussion(entry, kind)
+    comments = discussion(entry, kind, config)
     info = ""
     if post:
         tags = "".join(f'<a href="/tag.html#{quote(tag, safe="")}">{escape(tag)}</a>' for tag in post["labels"])
@@ -206,7 +242,7 @@ def render(path, kind, posts, timeline, bootstrap, config, entry=None):
         content = timeline
         styles.append(asset("talk.css"))
     else:
-        content = reading(entry, kind, post, scripts, styles)
+        content = reading(entry, kind, post, scripts, styles, config)
     route = "post/" + path.name if kind == "post" else path.name
     head = metadata(config, route, entry["title"] if entry else title, entry["description"] if entry else None)
     links = []
@@ -222,7 +258,7 @@ def render(path, kind, posts, timeline, bootstrap, config, entry=None):
         styles="\n".join(styles),
         page_class=page_class,
         kind=kind,
-        brand=brand(),
+        brand=brand(config),
         nav_links="".join(links),
         theme=asset("theme.html"),
         caption=caption,

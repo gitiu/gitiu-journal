@@ -84,3 +84,14 @@ npx --yes --package @playwright/cli playwright-cli -s=journal-preview run-code -
 模板、样式、配置等源文件推送到 `main` 后，由 [Publish journal](https://github.com/gitiu/gitiu-journal/actions/workflows/blog-build.yml) 读取固定版本的引擎，生成并检查页面，写回 `docs/` 和备份，再部署 GitHub Pages。发布用的 `docs/` 只包含可公开的页面和资源，引擎源码留在私有仓库。仓库所有者的 Issue 或留言更新可触发构建。也可以在 Actions 里选择 `main`，点击 `Run workflow`。发布后在 [正式博客](https://www.gitiu.com/) 核对对应页面。
 
 样式或模板改动需要回退时，用 `git revert <源文件改动提交号>` 创建回退提交，将回退提交推到 `main`，在 Actions 查看构建结果，必要时手动运行工作流。让构建根据当前 Issues 重新生成页面，文章和留言因此会继续使用最新内容。
+
+## 导出新站启动包
+
+把通过验证的博客源码与引擎源码放在相邻目录。在博客仓库根目录运行下面的命令。
+
+~~~powershell
+python tools/export_starter.py --engine ../gitiu-blog-engine --output ../releases/Gitiu-Journal-1.0.0.zip
+python tools/check_starter.py ../releases/Gitiu-Journal-1.0.0.zip
+~~~
+
+选择一个新的输出文件名。检查命令用全新目录和虚构的 Issues 测试发文、编辑、留言和下架，需要先装好样式构建依赖。导出器仅打包模板、样式、引擎、测试和发布工作流，生成空白站点配置与安装手册。每个使用者填写自己的仓库和 HTTPS 根网址，GitHub Actions 从该仓库读取文章。ZIP 中的 `MAINTENANCE.md` 有从零搭建的步骤。

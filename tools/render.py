@@ -122,7 +122,7 @@ def render_home(page, config, posts, page_posts, index):
         base_css=journal.asset("base.css"),
         journal_css=journal.asset("journal.css"),
         home_css=asset("home.css"),
-        brand=journal.brand(),
+        brand=journal.brand(config),
         theme=journal.asset("theme.html"),
         headline=headline,
         article_count=article_count,
@@ -197,7 +197,11 @@ def copy_assets():
     for directory in ("logos", "media", "pages"):
         if (static / directory).is_dir():
             shutil.copytree(static / directory, DOCS / directory, dirs_exist_ok=True)
-    for name in ("cat.svg", "journal-nav.js", "gitiu-demos.css", "gitiu-demos.js", "plugins/lightbox.js"):
+    demos = ("gitiu-demos.css", "gitiu-demos.js")
+    present = tuple(name for name in demos if (static / name).is_file())
+    if present and present != demos:
+        raise ValueError("Include both demo assets or omit both")
+    for name in ("cat.svg", "journal-nav.js", "plugins/lightbox.js", *present):
         target = DOCS / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(static / name, target)
@@ -238,6 +242,7 @@ def main():
     timeline = talk_content(posts)
     for route in ("tag.html", "talk.html", "pages/talk.html"):
         page = DOCS / route
+        page.parent.mkdir(parents=True, exist_ok=True)
         journal.render(page, page.stem, posts, timeline, inject_theme_bootstrap, config)
     (DOCS / "post").mkdir(exist_ok=True)
     for route, entry in entries.items():
