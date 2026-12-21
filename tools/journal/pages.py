@@ -169,7 +169,7 @@ def render(path, kind, posts, timeline, bootstrap):
     head = source.split("</head>", 1)[0]
     # Keep complete multiline descriptions, including quoted angle brackets.
     metadata = "\n".join(re.findall(r'''<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>|<title>.*?</title>|<link\b[^>]*rel=["'](?:icon|canonical|alternate)["'][^>]*>''', head, re.I | re.S))
-    scripts = [asset("../home/home.js")]
+    scripts = []
     styles = [asset("base.css"), asset("journal.css"), asset("heading.css")]
     headings = {"tag": ("文章归档", "Archive"), "talk": ("说说", "Notes"),
                 "link": ("友链", "Friends"), "about": ("关于", "About")}
@@ -242,3 +242,4 @@ def build_cache(docs):
     worker = worker.replace("__REVISION__", digest.hexdigest()[:16])
     worker = worker.replace("__PAGES__", json.dumps(routes)).replace("__ASSETS__", json.dumps(assets))
     (docs / "journal-sw.js").write_text(worker + "\n", encoding="utf-8")
+
