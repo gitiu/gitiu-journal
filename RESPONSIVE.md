@@ -47,7 +47,7 @@
 - 搜索结果、无结果状态、深浅色与系统自动主题正常。
 - 320px 下测试超长连续文本和长代码行：页面不越界，代码块内部可滚动。图片文章的三张图片加载正常，显示比例保持一致（允许像素舍入误差）。
 
-这些是浏览器视口模拟结果，不是实体手机或所有浏览器内核的逐一测试。第三方评论服务仍依赖其网络可用性。
+这些结果来自 Chromium 的视口模拟。
 
 ## 本地复查
 
@@ -64,7 +64,9 @@ npx --yes --package @playwright/cli playwright-cli -s=responsive open http://127
 npx --yes --package @playwright/cli playwright-cli -s=responsive run-code --filename=tools/responsive-audit.js --raw
 ```
 
-维护入口是 `static/gitiu-bento.css` 与 `static/gitiu-bento.js`。已同步 `docs/` 产物及预渲染脚本，资源版本为 `20260910m`。改动版本时同时更新 JS 和预渲染脚本中的版本常量，再运行 `python static/gitiu-prerender.py` 同步页面引用。GitHub Actions 沿用现有构建流程。
+当前页面由 `tools/render.py` 生成。首页样式在 `tools/home/home.css`，其余站点样式在 `tools/journal/`。GitHub Actions 构建通过后更新 `docs/`。友链页使用站内图标，留言在页面内展开。
+
+以下带版本日期的章节记录了当时的设计和实现。
 
 
 ## 手机首页密度调整（20260909b）

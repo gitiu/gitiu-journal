@@ -1,7 +1,6 @@
 async page => {
   const results=[];
   await page.evaluate(()=>localStorage.setItem('gitiu_theme','light'));
-  await page.route('**/favicon.ico',route=>route.abort());
   for (const route of ['index.html','tag.html','talk.html','link.html','about.html','post/1.html','post/12.html']) {
     await page.goto('http://127.0.0.1:4173/'+route);
     await page.locator('.gitiu-control:visible').first().waitFor();
@@ -43,6 +42,5 @@ async page => {
   await page.keyboard.press('Space');
   if(await page.evaluate(()=>document.documentElement.dataset.colorMode)!=='dark') throw Error('Theme keyboard failed');
   await page.screenshot({path:'output/playwright/buttons-dark-focus.png',fullPage:true});
-  await page.unroute('**/favicon.ico');
   return {results,tocKeyboard:true,copyKeyboard:true,viewerClose:true,themeKeyboard:true};
 }

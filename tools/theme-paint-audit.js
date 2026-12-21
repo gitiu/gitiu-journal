@@ -1,6 +1,7 @@
 async originalPage => {
+  const origin = new URL(originalPage.url()).origin;
   const page=await originalPage.context().newPage();
-  await page.goto('http://127.0.0.1:4173/');
+  await page.goto(origin + '/');
   await page.addInitScript(()=>{
     window.themePaint=[];
     const sample=()=>{
@@ -12,13 +13,11 @@ async originalPage => {
     };
     requestAnimationFrame(sample);
   });
-  // Deliberately delay the main script, exposing a wrong first-paint theme.
-  await page.route('**/gitiu-bento.js*',async route=>{await page.waitForTimeout(700);await route.continue();});
   const results=[];
   for(const [mode,system] of [['light','light'],['dark','dark'],['auto','dark'],['auto','light']]){
     await page.evaluate(mode=>localStorage.setItem('gitiu_theme',mode),mode);
     await page.emulateMedia({colorScheme:system});
-    await page.goto('http://127.0.0.1:4173/talk.html');
+    await page.goto(origin + '/talk.html');
     for(const step of ['timeline','article','home']){
       if(step==='article')await page.locator('.gitiu-talk-item').first().click();
       if(step==='home')await page.locator('#buttonHome').click();

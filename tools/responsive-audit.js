@@ -8,7 +8,6 @@ async (page) => {
   const failures = [];
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.route("**/gitiu-bento.css*", route => route.continue());
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
   const settle = () => page.evaluate(async () => {
     await document.fonts.ready;
