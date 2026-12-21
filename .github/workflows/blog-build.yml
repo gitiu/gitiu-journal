@@ -1,0 +1,157 @@
+name: build blog
+
+on:
+  push:
+    paths:
+      - "config.json"
+      - "static/**"
+      - "tools/**"
+      - ".github/workflows/blog-build.yml"
+  workflow_dispatch:
+  issues:
+    types: [opened, edited]
+  schedule:
+    - cron: "0 16 * * *"
+    
+jobs:
+  build:
+    name: Generate blog
+    runs-on: ubuntu-24.04
+    if: ${{ github.event.repository.owner.id == github.event.sender.id || github.event_name == 'schedule' }}
+    outputs:
+      publish: ${{ steps.release.outputs.publish }}
+      paths: ${{ steps.release.outputs.paths }}
+    permissions: write-all
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v4
+
+      - name: Get config.json
+        run: |
+          echo "====== check config.josn file ======"
+          cat config.json
+          echo "====== check config.josn end  ======"
+          sudo apt-get install jq
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Clone source code
+        run: |
+          BLOG_ENGINE_REPOSITORY=$(jq -r ".BLOG_ENGINE_REPOSITORY // \"gitiu/gitiu-blog-engine\"" config.json)
+          BLOG_ENGINE_VERSION=$(jq -r ".BLOG_ENGINE_VERSION" config.json)
+          git clone https://x-access-token:${{ secrets.BLOG_ENGINE_TOKEN }}@github.com/${BLOG_ENGINE_REPOSITORY}.git /opt/blog-engine;
+          cd /opt/blog-engine/
+          if [ "$BLOG_ENGINE_VERSION" = 'last' ]; then
+            lastTag=$(git describe --tags `git rev-list --tags --max-count=1`)
+            git checkout $lastTag
+          else
+            git checkout $BLOG_ENGINE_VERSION
+          fi;
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r /opt/blog-engine/requirements.txt
+          pip install -r "$GITHUB_WORKSPACE/tools/requirements.txt"
+
+      - name: Generate new html
+        run: |
+          cp -r ./* /opt/blog-engine/
+          cd /opt/blog-engine/
+          python blog_engine.py ${{ secrets.GITHUB_TOKEN }} ${{ github.repository }} --issue_number '${{ github.event.issue.number }}'
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          base = json.loads(Path("blogBase.json").read_text(encoding="utf-8"))
+          output = {"labelColorDict": base.get("labelColorDict", {})}
+          for key, item in base.get("postListJson", {}).items():
+              output[key] = {
+                  "labels": item.get("labels", []),
+                  "postTitle": item.get("postTitle", ""),
+                  "postUrl": item.get("postUrl", ""),
+                  "createdDate": item.get("createdDate", ""),
+                  "dateLabelColor": item.get("dateLabelColor", ""),
+                  "commentNum": item.get("commentNum", 0),
+                  "description": item.get("description", ""),
+              }
+
+          meta = json.dumps(output, ensure_ascii=False, indent=2) + "\n"
+          Path("static/gitiu-post-meta.json").write_text(meta, encoding="utf-8")
+          Path("docs/gitiu-post-meta.json").write_text(meta, encoding="utf-8")
+          PY
+          cp -a /opt/blog-engine/docs ${{ github.workspace }} 
+          if [ -d /opt/blog-engine/static/pages ]; then
+            cp -a /opt/blog-engine/static/pages/. ${{ github.workspace }}/docs/
+          fi
+          cp /opt/blog-engine/static/gitiu-post-meta.json ${{ github.workspace }}/static/gitiu-post-meta.json
+          cp -a /opt/blog-engine/backup ${{ github.workspace }} 
+          cp /opt/blog-engine/blogBase.json ${{ github.workspace }} 
+          python ${{ github.workspace }}/static/gitiu-prerender.py
+          python ${{ github.workspace }}/tools/gitiu-image-optimize.py
+          
+      - name: update html
+        run: |
+          git config --local user.email "$(jq -r ".email" config.json)"
+          git config --local user.name "${{ github.repository_owner }}"
+          git add .
+          git commit -a -m '🎉auto update by blog engine action' || echo "nothing to commit"
+          git push || echo "nothing to push"
+          sleep 3
+          
+      - name: Check published content before scheduled deployment
+        id: release
+        run: |
+          tree=$(git rev-parse HEAD:docs)
+          publish=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            live=$(curl -fsS --max-time 10 "https://www.gitiu.com/pages-revision.txt" || true)
+            if [ "$live" = "$tree" ]; then publish=false; fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "paths=$(python tools/warm-pages.py --list)" >> "$GITHUB_OUTPUT"
+          echo "$tree" > docs/pages-revision.txt
+
+      - name: Upload artifact
+        if: steps.release.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'docs/.'
+          
+  deploy:
+    name: Deploy blog
+    runs-on: ubuntu-latest
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout warming script
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Warm public pages from this runner's region
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          JOURNAL_PATHS: ${{ needs.build.outputs.paths }}
+        run: python3 tools/warm-pages.py
