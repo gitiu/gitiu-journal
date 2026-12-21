@@ -9,7 +9,7 @@ on:
       - ".github/workflows/blog-build.yml"
   workflow_dispatch:
   issues:
-    types: [opened, edited]
+    types: [opened, edited, closed]
   schedule:
     - cron: "0 16 * * *"
     
@@ -75,6 +75,8 @@ jobs:
           pip install -r "$GITHUB_WORKSPACE/tools/requirements.txt"
 
       - name: Generate new html
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           cp config.json /opt/blog-engine/config.json
@@ -84,7 +86,9 @@ jobs:
           cp -a tools/. /opt/blog-engine/tools/
           if [ -f blogBase.json ]; then cp blogBase.json /opt/blog-engine/blogBase.json; fi
           cd /opt/blog-engine/
-          python blog_engine.py ${{ secrets.GITHUB_TOKEN }} ${{ github.repository }} --issue_number '${{ github.event.issue.number }}'
+          ISSUE_NUMBER='${{ github.event.issue.number }}'
+          if [ '${{ github.event.action }}' = 'closed' ]; then ISSUE_NUMBER='0'; fi
+          python blog_engine.py "$GITHUB_TOKEN" "${{ github.repository }}" --issue_number "$ISSUE_NUMBER"
           python - <<'PY'
           import json
           from pathlib import Path
