@@ -94,20 +94,84 @@ def post_item(post):
 
 
 def render_home(page, config, posts, page_posts, index):
+    # Retain blog engine's SEO metadata and copyright, without its hidden header,
+    # Primer stylesheet or scripts that depend on the replaced navigation.
     source = page.read_text(encoding="utf-8")
     head = source.split("</head>", 1)[0]
     metadata = re.findall(r'<meta\b[^>]*>|<title>.*?</title>|<link\b[^>]*rel=["\'](?:icon|canonical|alternate)["\'][^>]*>', head, re.I)
     metadata = "\n".join(metadata)
-    articles = [post for post in page_posts if "说说" not in post.get("labels", [])][:6]
-    talk = next((post for post in posts if "说说" in post.get("labels", [])), posts[0] if posts else {})
+    articles = [post for post in page_posts if "说说" not in post.get("labels", [])][:4]
+    talk = next((post for post in posts if "说说" in post.get("labels", [])), posts[0])
     article_count = sum("文章" in post.get("labels", []) for post in posts)
     notes = sum("说说" in post.get("labels", []) for post in posts)
-    cards = "".join(f'''<a class="entry" href="{escape(post.get("postUrl", "#"))}"><div class="entry-index">{i+1:02d}</div><div class="entry-main"><h2>{escape(post.get("postTitle", "未命名"))}</h2><p>{escape(summarize(post, 72))}</p></div><time>{escape(post.get("createdDate", ""))}</time></a>''' for i, post in enumerate(articles))
-    quote = escape(quote_from(talk))
-    html = f'''<!doctype html><html lang="zh-CN"><head>{metadata}<meta name="theme-color" content="#101827"><style>
-:root{{--ink:#111827;--muted:#667085;--line:#d9dee8;--paper:#fff;--wash:#f3f6fb;--blue:#2563eb;--blue-dark:#183b8c;--lime:#d8ff54;--serif:Georgia,"Songti SC",serif}}*{{box-sizing:border-box}}html{{background:var(--wash)}}body{{margin:0;color:var(--ink);font:15px/1.7 Inter,"PingFang SC","Microsoft YaHei",sans-serif}}a{{color:inherit;text-decoration:none}}.shell{{max-width:1240px;margin:auto;padding:28px 34px 70px}}.top{{display:flex;align-items:center;justify-content:space-between;margin-bottom:58px}}.brand{{font-size:18px;font-weight:800;letter-spacing:.08em}}.brand i{{display:inline-block;width:11px;height:11px;background:var(--blue);border-radius:50%;margin-right:9px}}nav{{display:flex;gap:26px;color:var(--muted);font-size:13px}}nav a:hover{{color:var(--blue)}}.hero{{display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:stretch;margin-bottom:34px}}.hero-copy{{background:var(--blue-dark);color:#fff;border-radius:22px;padding:clamp(34px,6vw,80px);min-height:365px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;position:relative}}.hero-copy:after{{content:"";position:absolute;width:280px;height:280px;border:1px solid rgba(255,255,255,.2);border-radius:50%;right:-70px;bottom:-80px;box-shadow:0 0 0 30px rgba(255,255,255,.06),0 0 0 60px rgba(255,255,255,.04)}}.eyebrow{{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#b9c9f7}}h1{{font:700 clamp(44px,7vw,88px)/.95 var(--serif);letter-spacing:-.06em;margin:22px 0 16px;max-width:620px}}.hero-copy p{{max-width:430px;color:#d4def8;font-size:16px;margin:0}}.hero-stat{{display:flex;gap:28px;margin-top:36px;position:relative;z-index:1}}.hero-stat b{{display:block;color:var(--lime);font-size:28px;line-height:1}}.hero-stat span{{font-size:12px;color:#b9c9f7}}.hero-note{{background:var(--lime);border-radius:22px;padding:30px;display:flex;flex-direction:column;justify-content:space-between;min-height:365px;transform:rotate(1.5deg)}}.note-mark{{font-size:54px;line-height:1;color:var(--blue-dark)}}.note-label{{font-size:12px;text-transform:uppercase;letter-spacing:.15em;color:#52620d}}.note-text{{font:28px/1.3 var(--serif);max-width:300px;color:#182300}}.note-date{{font-size:12px;color:#52620d}}.section-head{{display:flex;align-items:baseline;justify-content:space-between;margin:54px 0 12px;border-bottom:2px solid var(--ink);padding-bottom:12px}}.section-head h2{{font-size:20px;margin:0}}.section-head a{{font-size:12px;color:var(--blue)}}.entry{{display:grid;grid-template-columns:54px 1fr 100px;gap:18px;align-items:start;padding:24px 0;border-bottom:1px solid var(--line);transition:padding .2s,background .2s}}.entry:hover{{padding-left:14px;padding-right:14px;background:#fff;border-radius:10px}}.entry-index{{font:14px/1.4 monospace;color:var(--blue)}}.entry h2{{font:600 23px/1.25 var(--serif);margin:0 0 7px}}.entry p{{margin:0;color:var(--muted);font-size:14px}}.entry time{{font:12px;color:var(--muted);text-align:right;padding-top:3px}}.footer{{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:60px;padding-top:18px;border-top:1px solid var(--line)}}@media(max-width:760px){{.shell{{padding:20px 18px 44px}}.top{{margin-bottom:34px}}nav{{gap:13px}}.hero{{grid-template-columns:1fr}}.hero-copy,.hero-note{{min-height:300px}}.hero-note{{transform:none}}h1{{font-size:54px}}.entry{{grid-template-columns:36px 1fr;gap:10px}}.entry time{{grid-column:2;text-align:left}}.entry h2{{font-size:20px}}.footer{{display:block}}.footer span{{display:block;margin-top:8px}}}}
-</style></head><body><div class="shell"><header class="top"><a class="brand" href="/"><i></i>GITIU / JOURNAL</a><nav><a href="/tag.html">文章</a><a href="/talk.html">动态</a><a href="/link.html">链接</a><a href="/about.html">关于</a></nav></header><main><section class="hero"><div class="hero-copy"><div><div class="eyebrow">个人记录 · 2026</div><h1>把生活<br>写下来。</h1><p>这里放一些文章、片段和仍在路上的想法。没有模板，只有我愿意留下的东西。</p></div><div class="hero-stat"><div><b>{article_count}</b><span>篇文章</span></div><div><b>{notes}</b><span>条动态</span></div><div><b>{len(posts)}</b><span>份记录</span></div></div></div><aside class="hero-note"><div><div class="note-mark">“</div><div class="note-label">LATEST NOTE</div></div><div class="note-text">{quote}</div><div class="note-date">{escape(talk.get("createdDate", ""))} · 继续记录</div></aside></section><div class="section-head"><h2>最近写下的</h2><a href="/tag.html#文章">查看全部 →</a></div><section class="entries">{cards}</section></main><footer class="footer"><span>GITIU / JOURNAL</span><span>持续记录，保持好奇。</span></footer></div></body></html>'''
-    page.write_text(html, encoding="utf-8")
+    timeline = ""
+    try:
+        start = datetime.strptime(config.get("startSite", "10/24/2019"), "%m/%d/%Y")
+        timeline = f'<time class="since" datetime="{start.date()}" title="始于 {start:%Y.%m.%d}">相伴 <b id="days">{(datetime.now()-start).days}</b> 天</time>'
+    except ValueError:
+        pass
+
+    def asset(name):
+        return journal.asset("../home/" + name)
+
+    headline = escape(config["subTitle"])
+    # The drawing represents this exact phrase. Keep the actual heading readable
+    # by assistive technology and fall back to plain text for any future slogan.
+    if headline == "我的生活际遇！":
+        drawing = asset("autograph.svg").replace("\n", "")
+        headline = f'<span class="slogan-text">{headline}</span>{drawing}'
+    html = f'''<!DOCTYPE html>
+<html lang="zh-CN" data-color-mode="light">
+<head>
+{metadata}
+<style>
+{journal.asset("base.css")}
+{journal.asset("journal.css")}
+{asset("home.css")}
+</style>
+</head>
+<body class="gitiu-home">
+<header id="header">
+<a href="/" id="buttonHome" aria-label="首页">{journal.brand()}</a>
+<nav aria-label="探索博客"><a href="/tag.html">归档</a><a href="/talk.html">说说</a><a href="/link.html">友链</a><a href="/about.html">关于</a>{journal.asset("theme.html")}</nav>
+</header>
+<main id="content" class="gitiu-bento-grid">
+  <section class="cover">
+    <div class="intro">
+      <h1>{headline}</h1>
+      <div class="stats"><a href="/tag.html#文章"><b>{article_count}</b> 篇文章</a><a href="/talk.html"><b>{notes}</b> 则说说</a>{timeline}</div>
+    </div>
+    {asset("lake.svg")}
+    <button id="motion" type="button" hidden aria-label="暂停风景动画"></button>
+  </section>
+  <section class="journal">
+    <header><h2>{"最近更新" if not index else "往期文章"}</h2><a href="tag.html#文章">全部文章 ↗</a></header>
+    <div class="gitiu-post-list">{"".join(post_item(post) for post in articles)}</div>
+  </section>
+  <aside><a class="gitiu-quick-card" href="talk.html">
+    <header><span>最新说说</span><span>全部动态 ↗</span></header>
+    <p>“{escape(quote_from(talk))}”</p>
+    <time>{escape(talk.get("createdDate", ""))}</time>
+  </a>
+  <div class="extras">
+    <a class="gitiu-control" href="tag.html?search" aria-label="搜索" title="搜索"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>搜索文章</a>
+    <a class="gitiu-control" href="rss.xml"><svg viewBox="0 0 24 24"><circle cx="5" cy="19" r="1"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/></svg>RSS 订阅</a>
+  </div></aside>
+</main>
+{journal.copyright_footer(source)}
+<script>
+(() => {{
+{asset("home.js")}
+{asset("days.js")}
+{asset("motion.js")}
+}})();
+</script>
+</body>
+</html>
+'''
+    page.write_text(inject_theme_bootstrap(html, home=True), encoding="utf-8")
+
+
 def talk_item(post):
     date = post.get("createdDate", "")
     month_day = date[5:].replace("-", ".") or "—"
@@ -209,5 +273,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-

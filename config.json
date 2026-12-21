@@ -1,28 +1,20 @@
 {
-  "title": "Gitiu's Blog",
-  "subTitle": "我的生活际遇！",
-  "avatarUrl": "/cat.svg",
-  "homeUrl": "https://www.gitiu.com",
-  "filingNum": "苏ICP备19040799号-2",
-  "singlePage": [
-    "link",
-    "about"
-  ],
-  "email": "gitiublog@gmail.com",
-  "startSite": "10/24/2019",
-  "onePageListNum": 10,
-  "urlMode": "issue",
-  "commentLabelColor": "#006b75",
-  "yearColorList": [
-    "#bc4c00",
-    "#0969da",
-    "#1f883d",
-    "#A333D0"
-  ],
-  "i18n": "CN",
-  "nightTheme": "dark_colorblind",
-  "script": "<script src='/plugins/articletoc.js'></script><script src='/plugins/lightbox.js?v=20260910m'></script>",
-  "BLOG_ENGINE_REPOSITORY": "gitiu/gitiu-blog-engine",
-  "BLOG_ENGINE_VERSION": "main",
-  "showPostSource": 0
+    "title": "Gitiu's Blog",
+    "subTitle": "我的生活际遇！",
+    "avatarUrl": "/cat.svg",
+    "homeUrl": "https://www.gitiu.com",
+    "filingNum": "苏ICP备19040799号-2",
+    "singlePage": ["link", "about"],
+    "email": "gitiublog@gmail.com",
+    "startSite": "10/24/2019",
+    "onePageListNum": 10,
+    "urlMode": "issue",
+    "commentLabelColor": "#006b75",
+    "yearColorList": ["#bc4c00", "#0969da", "#1f883d", "#A333D0"],
+    "i18n": "CN",
+    "nightTheme": "dark_colorblind",    "allHead": "<link rel='stylesheet' href='/gitiu-bento.css?v=20260910m' /><script defer src='/gitiu-bento.js?v=20260910m'></script>",
+    "script": "<script src='/plugins/articletoc.js'></script><script src='/plugins/lightbox.js?v=20260910m'></script>",
+    "BLOG_ENGINE_REPOSITORY": "gitiu/gitiu-blog-engine",
+    "BLOG_ENGINE_VERSION": "main",
+    "showPostSource": 0
 }
