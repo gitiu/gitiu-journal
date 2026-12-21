@@ -11,9 +11,8 @@ from html.parser import HTMLParser
 from io import BytesIO
 from pathlib import Path
 
-import pillow_avif  # Register AVIF with Pillow 10.
 from PIL import Image, ImageOps, UnidentifiedImageError
-
+from pillow_avif import AvifImagePlugin
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
@@ -135,12 +134,17 @@ def is_github_image_url(url):
         return True
     if host == "user-images.githubusercontent.com":
         return True
-    if host == "raw.githubusercontent.com":
-        return True
-    return False
+    return host == "raw.githubusercontent.com"
+
+
+def local_asset(url):
+    return re.fullmatch(r"/media/([0-9a-f-]{36})\.(jpg|png|webp)", url)
 
 
 def cache_key(url):
+    # The photo previews embedded in the existing design use these stable keys.
+    if match := local_asset(url):
+        url = "https://github.com/user-attachments/assets/" + match[1]
     return hashlib.sha256(url.encode("utf-8")).hexdigest()[:18]
 
 
@@ -177,7 +181,7 @@ def download_image(url):
 
 
 def resample_filter():
-    return getattr(getattr(Image, "Resampling", Image), "LANCZOS")
+    return Image.Resampling.LANCZOS
 
 
 def normalize_image(data):
@@ -195,7 +199,7 @@ def normalize_image(data):
 
 def variant_widths(original_width):
     widths = [width for width in VARIANT_WIDTHS if width < original_width]
-    widths.append(original_width if original_width < VARIANT_WIDTHS[-1] else VARIANT_WIDTHS[-1])
+    widths.append(min(VARIANT_WIDTHS[-1], original_width))
     return sorted(set(widths))
 
 
@@ -218,7 +222,11 @@ def optimize_url(manifest, url):
     if existing:
         return existing
 
-    data, content_type = download_image(url)
+    if match := local_asset(url):
+        data = (DOCS / url[1:]).read_bytes()
+        content_type = "image/" + ("jpeg" if match[2] == "jpg" else match[2])
+    else:
+        data, content_type = download_image(url)
     image, has_alpha = normalize_image(data)
     key = cache_key(url)
     variants = []
@@ -329,7 +337,7 @@ def inline_lead(variants):
     # Keep the responsive WebP fallback for unsupported browsers and large displays.
     ordered = sorted(variants, key=lambda item: item["width"])
     small, large = ordered[0], ordered[-1]
-    if small["width"] != 800 or small["height"] > 1200:
+    if not AvifImagePlugin.SUPPORTED or small["width"] != 800 or small["height"] > 1200:
         return ""
     source = DOCS / large["path"].lstrip("/")
     with Image.open(source) as image:
@@ -364,14 +372,16 @@ def optimize_page(path, manifest):
         current = attr_map(attrs)
         original_url = current.get("data-full-src") or current.get("src") or ""
         entry = None
-        is_optimizable = is_github_image_url(original_url)
+        is_optimizable = bool(local_asset(original_url)) or is_github_image_url(original_url)
 
         if is_optimizable:
             try:
                 entry = optimize_url(manifest, original_url)
                 optimized += 1
             except (OSError, ValueError, urllib.error.URLError, UnidentifiedImageError) as exc:
-                print(f"[image-optimize] keep original: {original_url} ({exc})")
+                if local_asset(original_url):
+                    raise
+                print(f"[image-optimize] keep original: {type(exc).__name__}")
 
         next_attrs = update_attrs(attrs, entry, original_url, index, is_optimizable)
         markup = render_img(next_attrs)

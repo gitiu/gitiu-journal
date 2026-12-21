@@ -4,21 +4,19 @@
     "avatarUrl": "/cat.svg",
     "homeUrl": "https://www.gitiu.com",
     "filingNum": "苏ICP备19040799号-2",
-    "singlePage": ["link", "about"],
+    "singlePage": [
+        "link",
+        "about"
+    ],
     "email": "gitiublog@gmail.com",
     "startSite": "10/24/2019",
     "onePageListNum": 10,
     "urlMode": "issue",
-    "commentLabelColor": "#006b75",
-    "yearColorList": ["#bc4c00", "#0969da", "#1f883d", "#A333D0"],
-    "i18n": "CN",
-    "nightTheme": "dark_colorblind",    "allHead": "<link rel='stylesheet' href='/gitiu-bento.css?v=20260910m' /><script defer src='/gitiu-bento.js?v=20260910m'></script>",
-    "script": "<script src='/plugins/articletoc.js'></script><script src='/plugins/lightbox.js?v=20260910m'></script>",
-    "BLOG_ENGINE_REPOSITORY": "gitiu/gitiu-blog-engine",
-    "BLOG_ENGINE_VERSION": "7e1b460",
-    "showPostSource": 0
+    "yearColorList": [
+        "#bc4c00",
+        "#0969da",
+        "#1f883d",
+        "#A333D0"
+    ],
+    "BLOG_ENGINE_VERSION": "039f763848d3d196603dfa1b22a0dc9b05535f9e"
 }
-
-
-
-

@@ -1,0 +1,7 @@
+# Preserve Markdown as returned by GitHub, including mixed line endings.
+backup/*.md -text
+*.py text eol=lf
+*.yml text eol=lf
+*.webp binary
+*.mp4 binary
+*.jpg binary

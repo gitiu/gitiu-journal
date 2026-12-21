@@ -9,8 +9,12 @@ async page => {
     for (const width of [320,390,1440]) {
       await page.setViewportSize({width,height:900});
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-      const sample=await page.locator('.gitiu-control').evaluateAll(els=>els.filter(el=>el.getBoundingClientRect().width && !el.closest('.lb-lightbox-overlay:not(.active)') && !el.closest('details:not([open])') && getComputedStyle(el).visibility!=='hidden').map(el=>({name:el.getAttribute('aria-label')||el.textContent.trim(),height:el.getBoundingClientRect().height,radius:getComputedStyle(el).borderRadius})));
-      if(sample.some(el=>el.height<44 || el.radius!=='11px')) throw Error(JSON.stringify({route,width,sample}));
+      const sample=await page.locator('.gitiu-control').evaluateAll(els=>els.filter(el=>el.getBoundingClientRect().width && !el.closest('.lb-lightbox-overlay:not(.active)') && !el.closest('details:not([open])') && getComputedStyle(el).visibility!=='hidden').map(el=>({id:el.id,name:el.getAttribute('aria-label')||el.textContent.trim(),height:el.getBoundingClientRect().height,radius:getComputedStyle(el).borderRadius})));
+      // Match the existing header breakpoint and the separate discussion control.
+      const expectedRadius = el => el.id === 'cmButton' ? '4px' :
+        el.id === 'theme' && width <= 700 ? '8px' : '11px';
+      if(!sample.length || sample.some(el=>el.height<44 || el.radius!==expectedRadius(el)))
+        throw Error(JSON.stringify({route,width,sample}));
       if(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth+1)) throw Error('Overflow '+route+width);
       if([390,1440].includes(width) && !route.startsWith('post/')) await page.screenshot({path:`output/playwright/buttons-${route.replace('.html','')}-${width}.png`,fullPage:true});
       results.push({route,width,controls:sample.length});

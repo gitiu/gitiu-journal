@@ -1,26 +1,26 @@
+"""Render a complete local site from the engine's staging directory."""
+import base64
+import hashlib
 import json
 import re
-from datetime import datetime
+import shutil
+from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
-import sys
 
+from journal import pages as journal
 
-BENTO_VERSION = "20260910m"
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-
-sys.path.insert(0, str(ROOT / "tools"))
-from journal import pages as journal
 
 
 def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def ordered_posts(meta):
-    posts = [item for key, item in meta.items() if key != "labelColorDict" and isinstance(item, dict)]
-    return sorted(posts, key=lambda item: item.get("createdDate", ""), reverse=True)
+def ordered_posts(base):
+    return sorted(base["postListJson"].values(),
+                  key=lambda item: (item["top"], item["createdAt"]), reverse=True)
 
 
 def normalize_whitespace(value):
@@ -94,12 +94,7 @@ def post_item(post):
 
 
 def render_home(page, config, posts, page_posts, index):
-    # Retain blog engine's SEO metadata and copyright, without its hidden header,
-    # Primer stylesheet or scripts that depend on the replaced navigation.
-    source = page.read_text(encoding="utf-8")
-    head = source.split("</head>", 1)[0]
-    metadata = re.findall(r'<meta\b[^>]*>|<title>.*?</title>|<link\b[^>]*rel=["\'](?:icon|canonical|alternate)["\'][^>]*>', head, re.I)
-    metadata = "\n".join(metadata)
+    metadata = journal.metadata(config, page.name if index else "", config["title"])
     articles = [post for post in page_posts if "说说" not in post.get("labels", [])][:4]
     talk = next((post for post in posts if "说说" in post.get("labels", [])), posts[0])
     article_count = sum("文章" in post.get("labels", []) for post in posts)
@@ -107,7 +102,7 @@ def render_home(page, config, posts, page_posts, index):
     timeline = ""
     try:
         start = datetime.strptime(config.get("startSite", "10/24/2019"), "%m/%d/%Y")
-        timeline = f'<time class="since" datetime="{start.date()}" title="始于 {start:%Y.%m.%d}">相伴 <b id="days">{(datetime.now()-start).days}</b> 天</time>'
+        timeline = f'<time class="since" datetime="{start.date()}" title="始于 {start:%Y.%m.%d}">相伴 <b id="days">{(datetime.now(timezone(timedelta(hours=8))).date()-start.date()).days}</b> 天</time>'
     except ValueError:
         pass
 
@@ -158,7 +153,7 @@ def render_home(page, config, posts, page_posts, index):
     <a class="gitiu-control" href="rss.xml"><svg viewBox="0 0 24 24"><circle cx="5" cy="19" r="1"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/></svg>RSS 订阅</a>
   </div></aside>
 </main>
-{journal.copyright_footer(source)}
+{journal.copyright_footer(config)}
 <script>
 (() => {{
 {asset("home.js")}
@@ -169,7 +164,7 @@ def render_home(page, config, posts, page_posts, index):
 </body>
 </html>
 '''
-    page.write_text(inject_theme_bootstrap(html, home=True), encoding="utf-8")
+    page.write_text(inject_theme_bootstrap(html), encoding="utf-8")
 
 
 def talk_item(post):
@@ -199,75 +194,83 @@ def talk_content(posts):
     return groups
 
 
-def inject_theme_bootstrap(text, *, home=False):
-    # Resolve stored/system theme before any blocking stylesheet or body paint.
-    if not home and "gitiu-bento.css" not in text:
-        return text
-    text = re.sub(r"\s*<!-- gitiu-theme-start -->.*?<!-- gitiu-theme-end -->\s*", "", text, flags=re.DOTALL)
+def inject_theme_bootstrap(text):
+    # Match the user's theme before any blocking stylesheet or body paint.
     bootstrap = """<!-- gitiu-theme-start -->
 <script>(function(){var r=document.documentElement,m='light';try{m=localStorage.getItem('gitiu_theme')||'light'}catch(e){}if(!['light','dark','auto'].includes(m))m='light';r.setAttribute('data-color-mode',m);r.setAttribute('data-gitiu-system-dark',String(matchMedia('(prefers-color-scheme: dark)').matches));})();</script>
 <style id="gitiu-first-paint">html{background-color:#f6f5f1;color:#30332e;color-scheme:light}html[data-color-mode="dark"]{background-color:#1c1e22;color:#dedfe3;color-scheme:dark}@media(prefers-color-scheme:dark){html[data-color-mode="auto"]{background-color:#1c1e22;color:#dedfe3;color-scheme:dark}}</style>
 <!-- gitiu-theme-end -->
 """
-    # Keep the encoding declaration ahead of the inline bootstrap.
-    head = re.search(r"<head[^>]*>", text, re.IGNORECASE)
-    if not head:
-        return text
-    charset = re.search(r"<meta[^>]*(?:charset|http-equiv=[\"']content-type)[^>]*>", text[head.end():], re.IGNORECASE)
-    pos = head.end() + charset.end() if charset else head.end()
-    if home:
-        text = text.replace('rel="icon" href="/cat.svg"', 'rel="icon" href="/logos/mark.svg"')
-    return text[:pos] + "\n" + bootstrap + text[pos:]
+    charset = '<meta charset="utf-8">'
+    # Only the theme bootstrap and the bundled template script run inline.
+    # Never grant permissions to scripts in article or comment content.
+    header = bootstrap.split("<script>", 1)[1].split("</script>", 1)[0]
+    bundle = text.rsplit("<script", 1)[1].split(">", 1)[1].split("</script>", 1)[0]
+    hashes = " ".join(
+        "'sha256-" + base64.b64encode(hashlib.sha256(code.encode()).digest()).decode() + "'"
+        for code in (header, bundle)
+    )
+    policy = (
+        f"script-src 'self' {hashes}; connect-src 'self'; worker-src 'self'; "
+        "object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'self'"
+    )
+    guard = f'<meta http-equiv="Content-Security-Policy" content="{policy}">'
+    return text.replace(charset, charset + "\n" + guard + "\n" + bootstrap, 1)
 
 
-def update_asset_versions(text):
-    text = re.sub(r"gitiu-bento\.(css|js)\?v=[A-Za-z0-9_-]+", rf"gitiu-bento.\1?v={BENTO_VERSION}", text)
-    return re.sub(r"/plugins/lightbox\.js(?:\?v=[A-Za-z0-9_-]+)?", f"/plugins/lightbox.js?v={BENTO_VERSION}", text)
+def copy_assets():
+    static = ROOT / "static"
+    for directory in ("logos", "media", "pages"):
+        if (static / directory).is_dir():
+            shutil.copytree(static / directory, DOCS / directory, dirs_exist_ok=True)
+    for name in ("cat.svg", "journal-nav.js", "gitiu-demos.css", "gitiu-demos.js", "plugins/lightbox.js"):
+        target = DOCS / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(static / name, target)
+    # The original preview URLs are available with and without the /pages prefix.
+    for page in (static / "pages").glob("*.html"):
+        shutil.copyfile(page, DOCS / page.name)
 
 
-def update_versions_everywhere():
-    for base in [DOCS, ROOT / "static"]:
-        if not base.exists():
+def redirect_unused_paths(entries):
+    # A few migrated Issue URLs were shared before the original paths were restored.
+    # Keep those shortcuts only when they cannot shadow a reserved permalink.
+    mapping = read_json(ROOT / "publication.json")
+    reserved = {item["path"] for item in mapping.values()}
+    for number, item in mapping.items():
+        route = item["path"]
+        source = f"post/{number}.html"
+        if route not in entries or not route.startswith("post/") or source in reserved or source in entries:
             continue
-        for path in base.rglob("*"):
-            if not path.is_file() or path.suffix.lower() not in {".html", ".js", ".css"}:
-                continue
-            text = path.read_text(encoding="utf-8")
-            updated = update_asset_versions(text)
-            if path.suffix.lower() == ".html":
-                updated = inject_theme_bootstrap(updated)
-            if updated != text:
-                path.write_text(updated, encoding="utf-8")
-    for rel in ["config.json", "blogBase.json"]:
-        path = ROOT / rel
-        if path.exists():
-            text = path.read_text(encoding="utf-8")
-            updated = update_asset_versions(text)
-            if updated != text:
-                path.write_text(updated, encoding="utf-8")
+        dest = escape("/" + route)
+        title = escape(entries[route]["title"])
+        (DOCS / source).write_text(
+            '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
+            f'<title>{title}</title><meta http-equiv="refresh" content="0;url={dest}">'
+            f'<link rel="canonical" href="{dest}"></head><body><a href="{dest}">{title}</a></body></html>\n',
+            encoding="utf-8",
+        )
 
 
 def main():
     config = read_json(ROOT / "config.json")
-    meta = read_json(DOCS / "gitiu-post-meta.json")
-    posts = ordered_posts(meta)
-    page_size = int(config.get("onePageListNum", 10))
-    pages = [DOCS / "index.html"] + sorted(DOCS.glob("page[0-9]*.html"), key=lambda page: int(page.stem[4:]))
-    for index, page in enumerate(pages):
-        page_posts = posts[index * page_size : (index + 1) * page_size]
-        if page_posts:
-            render_home(page, config, posts, page_posts, index)
+    posts = ordered_posts(read_json(ROOT / "blogBase.json"))
+    entries = read_json(ROOT / "render.json")
+    copy_assets()
+    page_size = config["onePageListNum"]
+    for index, start in enumerate(range(0, len(posts), page_size)):
+        page = DOCS / (f"page{index + 1}.html" if index else "index.html")
+        render_home(page, config, posts, posts[start:start + page_size], index)
     timeline = talk_content(posts)
-    for page in [DOCS / "talk.html", DOCS / "pages" / "talk.html", ROOT / "static" / "pages" / "talk.html"]:
-        if page.exists():
-            journal.render(page, "talk", posts, timeline, inject_theme_bootstrap)
-    for kind in ["link", "about", "tag"]:
-        page = DOCS / f"{kind}.html"
-        if page.exists():
-            journal.render(page, kind, posts, timeline, inject_theme_bootstrap)
-    for page in sorted((DOCS / "post").glob("*.html")):
-        journal.render(page, "post", posts, timeline, inject_theme_bootstrap)
-    update_versions_everywhere()
+    for route in ("tag.html", "talk.html", "pages/talk.html"):
+        page = DOCS / route
+        journal.render(page, page.stem, posts, timeline, inject_theme_bootstrap, config)
+    (DOCS / "post").mkdir(exist_ok=True)
+    for route, entry in entries.items():
+        page = DOCS / route
+        kind = "post" if route.startswith("post/") else page.stem
+        journal.render(page, kind, posts, timeline, inject_theme_bootstrap, config, entry)
+    redirect_unused_paths(entries)
     journal.build_cache(DOCS)
 
 

@@ -1,6 +1,5 @@
-"""Build standalone journal pages from blog engine's generated posts."""
+"""Render the journal from a structured snapshot and local assets."""
 import hashlib
-from functools import lru_cache
 import json
 import re
 from collections import Counter
@@ -8,11 +7,12 @@ from html import escape, unescape
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
+from latex2mathml import exceptions as tex
+from latex2mathml.converter import convert
 from rcssmin import cssmin
 from rjsmin import jsmin
 
 HERE = Path(__file__).resolve().parent
-SIZES = "(max-width: 800px) calc(100vw - 40px), 760px"
 
 
 def asset(name):
@@ -32,11 +32,20 @@ def brand():
     return logo.replace("#30372f", "currentColor").replace("#f1e7d4", "var(--line)").replace("#ad7950", "var(--accent)")
 
 
-@lru_cache(maxsize=1)
-def issues():
-    base = json.loads((HERE.parents[1] / "blogBase.json").read_text(encoding="utf-8"))
-    return {item["postUrl"].lstrip("/"): key[1:] for group in ("postListJson", "singeListJson")
-            for key, item in base.get(group, {}).items() if key.startswith("P") and key[1:].isdigit()}
+def metadata(config, route, title, description=None):
+    url = escape(config["homeUrl"].rstrip("/") + "/" + route)
+    summary = escape(" ".join((description or config["subTitle"]).split())[:180])
+    return f'''<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{escape(title, quote=False)}</title>
+<meta name="description" content="{summary}">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="{escape(title)}">
+<meta property="og:description" content="{summary}">
+<meta property="og:url" content="{url}">
+<link rel="canonical" href="{url}">
+<link rel="icon" href="/logos/mark.svg">
+<link rel="alternate" type="application/rss+xml" title="RSS" href="/rss.xml">'''
 
 
 def archive(posts):
@@ -70,17 +79,13 @@ def archive(posts):
 
 
 def friends(body):
-    # Accept both blog engine's table and our previous build when previewing locally.
     entries = []
-    for row in re.findall(r'<tr>(.*?)</tr>', body, re.S):
+    for row in re.findall(r'<tr>(.*?)</tr>', body, re.DOTALL):
         link = re.search(r'<a href="([^"]+)"[^>]*>(.*?)</a>', row)
         if link:
             entries.append((*link.groups(), re.findall(r'<td[^>]*>(.*?)</td>', row)[-1]))
-    rules = re.search(r'<h3>[^<]*友链申请</h3>(.*)', body, re.S)
-    if 'class="friend-grid"' in body:
-        entries = re.findall(r'<a class="friend-card" href="([^"]+)".*?<strong>(.*?)</strong><small>(.*?)</small>', body, re.S)
-        rules = re.search(r'<div class="friend-rules">(.*?)</div></details>', body, re.S)
-    stamps = re.findall(r'<svg .*?</svg>', asset("stamps.svg.txt"), re.S)
+    rules = re.search(r'<h3>[^<]*友链申请</h3>(.*)', body, re.DOTALL)
+    stamps = re.findall(r'<svg .*?</svg>', asset("stamps.svg.txt"), re.DOTALL)
     cards = []
     for url, name, desc in entries:
         site = urlsplit(unescape(url))
@@ -100,18 +105,44 @@ def friends(body):
 <button class="gitiu-control" id="copy-site">复制本站信息</button></div>'''
 
 
-def extract_body(source):
-    # On subsequent builds use the explicit end marker, independent of nested divs.
-    start = '<div class="markdown-body" id="postBody">'
-    body = source.split(start, 1)[1]
-    match = re.search(r'</div>(?:<!--end-post-->|\s*<div style="font-size:small;|\s*<button [^>]*id="cmButton")', body)
-    if not match:
-        raise ValueError("Unrecognized blog engine post boundary")
-    return body[:match.start()]
+def formula(match):
+    # GitHub includes a transient run ID. Typeset the source locally at build time.
+    text = unescape(match[1]).strip()
+    display = text.startswith("$$") and text.endswith("$$")
+    delimiter = "$$" if display else "$"
+    source = text.removeprefix(delimiter).removesuffix(delimiter).strip()
+    if not source:
+        return escape(text)
+    try:
+        return convert(source, display="block" if display else "inline")
+    except (
+        tex.NumeratorNotFoundError, tex.DenominatorNotFoundError, tex.ExtraLeftOrMissingRightError,
+        tex.MissingSuperScriptOrSubscriptError, tex.DoubleSubscriptsError, tex.DoubleSuperscriptsError,
+        tex.NoAvailableTokensError, tex.InvalidStyleForGenfracError, tex.MissingEndError,
+        tex.InvalidAlignmentError, tex.InvalidWidthError, tex.LimitsMustFollowMathOperatorError,
+        ValueError, IndexError, KeyError, RecursionError,
+    ):
+        # Keep unsupported TeX readable, including its original delimiters.
+        return escape(text)
 
 
-def reading(source, kind, post, scripts, styles, issue):
-    body = extract_body(source)
+def discussion(entry, kind):
+    repo = escape(entry["repo"])
+    issue = entry["number"]
+    label = "留言 / 申请友链" if kind == "link" else "评论"
+    replies = []
+    for comment in entry["comments"]:
+        author = escape(comment["author"])
+        body = "<br>".join(escape(line) for line in comment["body"].splitlines())
+        replies.append(f'<blockquote><strong>{author}</strong><p>{body}</p></blockquote>')
+    return f'''<div class="discussion"><button id="cmButton" class="gitiu-control" data-repo="{repo}" data-issue="{issue}" aria-expanded="false" aria-controls="comments">{label}</button>
+<a href="https://github.com/{repo}/issues/{issue}" target="_blank" rel="noopener noreferrer">去 GitHub 留言 ↗</a></div>
+<div role="status" id="comment-status"></div>
+<div id="comments" class="markdown-body" hidden>{"".join(replies)}</div>'''
+
+
+def reading(entry, kind, post, scripts, styles):
+    body = re.sub(r"<math-renderer\b[^>]*>(.*?)</math-renderer>", formula, entry["html"], flags=re.DOTALL)
     extras = ""
     tools = ""
     if kind == "link":
@@ -119,37 +150,19 @@ def reading(source, kind, post, scripts, styles, issue):
         scripts.append(asset("friends.js"))
         styles.append(asset("friends.css"))
     if '<img ' in body:
-        body = body.replace('sizes="(max-width: 760px) calc(100vw - 36px), 900px"', f'sizes="{SIZES}"')
         styles.append(asset("viewer.css"))
         scripts.append(asset("photos.js"))
         extras += '<script defer src="/plugins/lightbox.js?v=20261214"></script>'
     if '<pre' in body:
         scripts.append(asset("copy.js"))
-    if 'MathJax =' in source:
-        # Simple products and powers need no runtime typesetter. Leave other TeX to MathJax.
-        body = re.sub(r'<p>\$\$\s*([A-Za-z])=([A-Za-z])([A-Za-z])\^(\d+)\s*\$\$</p>',
-                      r'<p><math display="block"><mi>\1</mi><mo>=</mo><mi>\2</mi>'
-                      r'<msup><mi>\3</mi><mn>\4</mn></msup></math></p>', body)
-    prose = re.sub(r'<(?:pre|code)\b[^>]*>.*?</(?:pre|code)>', '', body, flags=re.S)
-    if 'MathJax =' in source and ('$' in prose or r'\(' in prose or r'\[' in prose):
-        extras += '<script>MathJax = {tex:{inlineMath:[["$","$"]]}};</script><script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>'
     if kind == "post" and re.search(r'<h[1-6]\b', body):
         scripts.append(asset("toc.js"))
         tools = '''<div class="contents"><button class="gitiu-control toc-icon" aria-expanded="false"
 aria-label="文章目录" aria-controls="chapters">目录</button><nav id="chapters" hidden></nav></div>'''
-    comments = ""
-    if 'id="cmButton"' in source:
-        repo = re.search(r'(?:data-repo="|setAttribute\("repo",\s*")([^"]+)"', source)
-        label = "留言 / 申请友链" if kind == "link" else "评论"
-        number = f' data-issue="{issue}"' if issue else ""
-        target = f"issues/{issue}" if issue else "issues"
-        comments = f'''<div class="discussion"><button id="cmButton" class="gitiu-control" data-repo="{escape(repo[1])}"{number}>{label}</button>
-<a href="https://github.com/{escape(repo[1])}/{target}" target="_blank" rel="noopener noreferrer">历史留言 · GitHub ↗</a></div>
-<div role="status" id="comment-status"></div>
-<div id="comments" class="giscus"></div>'''
+    comments = discussion(entry, kind)
     info = ""
     if post:
-        tags = "".join(f'<a href="/tag.html#{quote(tag)}">{escape(tag)}</a>' for tag in post["labels"])
+        tags = "".join(f'<a href="/tag.html#{quote(tag, safe="")}">{escape(tag)}</a>' for tag in post["labels"])
         info = f'<div class="byline"><time>{escape(post["createdDate"])}</time>{tags}</div>'
     scripts.append(asset("reading.js"))
     styles.append(asset("reading.css"))
@@ -157,18 +170,12 @@ aria-label="文章目录" aria-controls="chapters">目录</button><nav id="chapt
 {comments}{extras}'''
 
 
-def copyright_footer(source):
-    # Keep only the copyright line, including its year and home link.
-    line = re.search(r'<div id="footer1">.*?</div>', source, re.S)[0]
-    line = line.replace('href="https://www.gitiu.com"', 'href="/"')
-    return f'<footer id="footer">{line}</footer>'
+def copyright_footer(config):
+    title = escape(config["title"], quote=False)
+    return f'<footer id="footer"><div id="footer1">Copyright © <span id="copyrightYear"></span> <a href="/">{title}</a></div></footer>'
 
 
-def render(path, kind, posts, timeline, bootstrap):
-    source = path.read_text(encoding="utf-8")
-    head = source.split("</head>", 1)[0]
-    # Keep complete multiline descriptions, including quoted angle brackets.
-    metadata = "\n".join(re.findall(r'''<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>|<title>.*?</title>|<link\b[^>]*rel=["'](?:icon|canonical|alternate)["'][^>]*>''', head, re.I | re.S))
+def render(path, kind, posts, timeline, bootstrap, config, entry=None):
     scripts = [asset("../home/home.js")]
     styles = [asset("base.css"), asset("journal.css"), asset("heading.css")]
     headings = {"tag": ("文章归档", "Archive"), "talk": ("说说", "Notes"),
@@ -177,19 +184,19 @@ def render(path, kind, posts, timeline, bootstrap):
     if kind in headings:
         title, caption = headings[kind]
     else:
-        title = re.search(r'<h1 class="postTitle">(.*?)</h1>', source, re.S)[1]
+        title = escape(entry["title"], quote=False)
         caption = "Note" if post and "说说" in post["labels"] else "Journal"
     if kind == "tag":
         content = archive(posts)
         scripts.append(asset("archive.js"))
         styles.append(asset("archive.css"))
-        metadata = re.sub(r'<title>.*?</title>', '<title>文章归档 · Gitiu’s Blog</title>', metadata)
     elif kind == "talk":
         content = timeline
         styles.append(asset("talk.css"))
     else:
-        url = ("post/" if kind == "post" else "") + path.name
-        content = reading(source, kind, post, scripts, styles, issues().get(url))
+        content = reading(entry, kind, post, scripts, styles)
+    route = "post/" + path.name if kind == "post" else path.name
+    head = metadata(config, route, entry["title"] if entry else title, entry["description"] if entry else None)
     links = []
     for slug, label in [("tag","归档"), ("talk","说说"), ("link","友链"), ("about","关于")]:
         active = ' aria-current="page"' if kind == slug else ''
@@ -199,7 +206,7 @@ def render(path, kind, posts, timeline, bootstrap):
     html = f'''<!DOCTYPE html>
 <html lang="zh-CN" data-color-mode="light">
 <head>
-{metadata}
+{head}
 <style>
 {chr(10).join(styles)}
 </style>
@@ -213,14 +220,14 @@ def render(path, kind, posts, timeline, bootstrap):
 <div class="heading"><div><span>{caption}</span><h1 class="postTitle">{title}</h1></div>{illustration}</div>
 {content}
 </main>
-{copyright_footer(source)}
+{copyright_footer(config)}
 <script type="module">
 {chr(10).join(scripts)}
 </script>
 </body>
 </html>
 '''
-    path.write_text(bootstrap(html, home=True), encoding="utf-8")
+    path.write_text(bootstrap(html), encoding="utf-8")
 
 
 
@@ -230,15 +237,12 @@ def build_cache(docs):
     routes += ["/post/" + p.name for p in sorted((docs / "post").glob("*.html"))]
     assets = ["/journal-nav.js", "/logos/mark.svg", "/plugins/lightbox.js?v=20261214"]
     assets += ["/logos/" + p.name for p in sorted((docs / "logos").glob("gitiu-*.svg"))]
-    (docs / "journal-nav.js").write_bytes((docs.parent / "static/journal-nav.js").read_bytes())
-    (docs / "logos/mark.svg").write_bytes((docs.parent / "static/logos/mark.svg").read_bytes())
     worker = asset("worker.js")
     digest = hashlib.sha256(worker.encode())
     for url in routes + assets:
         path = docs / (url.lstrip("/").split("?")[0] or "index.html")
         digest.update(url.encode())
-        if path.exists():
-            digest.update(path.read_text(encoding="utf-8").encode())
+        digest.update(path.read_bytes())
     worker = worker.replace("__REVISION__", digest.hexdigest()[:16])
     worker = worker.replace("__PAGES__", json.dumps(routes)).replace("__ASSETS__", json.dumps(assets))
     (docs / "journal-sw.js").write_text(worker + "\n", encoding="utf-8")
