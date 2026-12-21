@@ -15,6 +15,7 @@
     "nightTheme": "dark_colorblind",    "allHead": "<link rel='stylesheet' href='/gitiu-bento.css?v=20260910m' /><script defer src='/gitiu-bento.js?v=20260910m'></script>",
     "script": "<script src='/plugins/articletoc.js'></script><script src='/plugins/lightbox.js?v=20260910m'></script>",
     "BLOG_ENGINE_REPOSITORY": "gitiu/gitiu-blog-engine",
-    "BLOG_ENGINE_VERSION": "a13d8c2",
+    "BLOG_ENGINE_VERSION": "47e74cc",
     "showPostSource": 0
 }
+
