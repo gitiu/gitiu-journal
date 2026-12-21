@@ -1,3 +1,4 @@
+import argparse
 import base64
 import hashlib
 import json
@@ -354,7 +355,7 @@ def inline_lead(variants):
             f'srcset="data:image/avif;base64,{encoded}">')
 
 
-def optimize_page(path, manifest):
+def optimize_page(path, manifest, *, local_only=False):
     html = path.read_text(encoding="utf-8")
     # Unwrap our own generated pictures before rebuilding the responsive sources.
     html = re.sub(r'<picture data-journal>(?:<source [^>]*>)*(<img [^>]*>)</picture>', r'\1', html)
@@ -372,7 +373,9 @@ def optimize_page(path, manifest):
         current = attr_map(attrs)
         original_url = current.get("data-full-src") or current.get("src") or ""
         entry = None
-        is_optimizable = bool(local_asset(original_url)) or is_github_image_url(original_url)
+        is_optimizable = bool(local_asset(original_url)) or (
+            not local_only and is_github_image_url(original_url)
+        )
 
         if is_optimizable:
             try:
@@ -405,6 +408,9 @@ def optimize_page(path, manifest):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Optimize journal post images")
+    parser.add_argument("--local-only", action="store_true", help="Skip remote image downloads")
+    args = parser.parse_args()
     if not POST_DIR.exists():
         print("[image-optimize] no post directory found")
         return 0
@@ -414,7 +420,7 @@ def main():
     optimized_images = 0
 
     for path in sorted(POST_DIR.glob("*.html")):
-        touched, optimized = optimize_page(path, manifest)
+        touched, optimized = optimize_page(path, manifest, local_only=args.local_only)
         total_images += touched
         optimized_images += optimized
 

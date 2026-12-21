@@ -78,14 +78,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --disable-pip-version-check --require-hashes -r tools/requirements.txt
-          stage="$RUNNER_TEMP/journal"
-          cp -R static tools config.json publication.json "$stage/"
-          cd "$stage"
-          python -B tools/render.py
-          python -B tools/gitiu-image-optimize.py
-          python -B tools/journal-audit.py
-          mkdir "$RUNNER_TEMP/release"
-          cp -R docs backup README.md blogBase.json "$RUNNER_TEMP/release/"
+          python -B tools/build_site.py assemble "$RUNNER_TEMP/journal" "$RUNNER_TEMP/release"
 
       - name: Pass only public files to the publishing job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

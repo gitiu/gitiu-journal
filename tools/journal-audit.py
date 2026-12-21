@@ -29,6 +29,8 @@ class Page(HTMLParser):
         self.name = name
         self.url = SITE + name
         self.canonicals = []
+        self.share_types = []
+        self.share_images = []
         self.entries = []
         self.archive_path = None
         self.images = []
@@ -43,6 +45,11 @@ class Page(HTMLParser):
         self.feed((DOCS / name).read_text(encoding="utf-8"))
         self.close()
         require(self.canonicals == [canonical], f"{name}: expected one canonical link to {canonical}")
+        expected_type = "article" if name.startswith("post/") else "website"
+        require(self.share_types == [expected_type], f"{name}: missing share type")
+        require(len(self.share_images) == 1, f"{name}: expected one share image")
+        image = self.local_target(self.share_images[0])
+        require(image and image.is_file(), f"{name}: expected a local share image")
 
     def local_target(self, href):
         target = urlsplit(urljoin(self.url, href))
@@ -61,6 +68,11 @@ class Page(HTMLParser):
             if ident == "comments":
                 self.comment_lists += 1
                 require("hidden" in attrs, f"{self.name}: comments initially expanded")
+        elif tag == "meta":
+            if attrs.get("property") == "og:image":
+                self.share_images.append(attrs.get("content", ""))
+            elif attrs.get("property") == "og:type":
+                self.share_types.append(attrs.get("content", ""))
         elif tag == "link":
             relations = attrs.get("rel", "").lower().split()
             require("stylesheet" not in relations, f"{self.name}: blocking stylesheet")

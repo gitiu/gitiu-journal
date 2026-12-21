@@ -5,6 +5,7 @@ import re
 from collections import Counter
 from html import escape, unescape
 from pathlib import Path
+from string import Template
 from urllib.parse import quote, urlsplit
 
 from latex2mathml import exceptions as tex
@@ -25,6 +26,11 @@ def asset(name):
     return text
 
 
+def template(name, **fields):
+    source = (HERE / "templates" / name).read_text(encoding="utf-8")
+    return Template(source).substitute(fields)
+
+
 def brand():
     # The same paths work in both themes. Let CSS choose the colors before paint.
     logo = asset("../../static/logos/gitiu-cat.svg")
@@ -33,7 +39,10 @@ def brand():
 
 
 def metadata(config, route, title, description=None):
-    url = escape(config["homeUrl"].rstrip("/") + "/" + route)
+    home = config["homeUrl"].rstrip("/")
+    url = escape(f"{home}/{route}")
+    image = escape(home + config.get("avatarUrl", "/logos/mark.svg"))
+    page_type = "article" if route.startswith("post/") else "website"
     summary = escape(" ".join((description or config["subTitle"]).split())[:180])
     return f'''<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -43,6 +52,9 @@ def metadata(config, route, title, description=None):
 <meta property="og:title" content="{escape(title)}">
 <meta property="og:description" content="{summary}">
 <meta property="og:url" content="{url}">
+<meta property="og:type" content="{page_type}">
+<meta property="og:site_name" content="{escape(config["title"])}">
+<meta property="og:image" content="{image}">
 <link rel="canonical" href="{url}">
 <link rel="icon" href="/logos/mark.svg">
 <link rel="alternate" type="application/rss+xml" title="RSS" href="/rss.xml">'''
@@ -203,30 +215,23 @@ def render(path, kind, posts, timeline, bootstrap, config, entry=None):
         links.append(f'<a href="/{slug}.html"{active}>{label}</a>')
     illustration = asset("postmark.svg" if kind == "link" else "ridge.svg")
     page_class = "gitiu-post-page " if kind in ("about", "link") else ""
-    html = f'''<!DOCTYPE html>
-<html lang="zh-CN" data-color-mode="light">
-<head>
-{head}
-<style>
-{chr(10).join(styles)}
-</style>
-</head>
-<body class="{page_class}gitiu-{kind}-page">
-<header id="header">
-<a href="/" id="buttonHome" aria-label="首页">{brand()}</a>
-<nav aria-label="探索博客">{"".join(links)}{asset("theme.html")}</nav>
-</header>
-<main id="content">
-<div class="heading"><div><span>{caption}</span><h1 class="postTitle">{title}</h1></div>{illustration}</div>
-{content}
-</main>
-{copyright_footer(config)}
-<script type="module">
-{chr(10).join(scripts)}
-</script>
-</body>
-</html>
-'''
+
+    html = template(
+        "page.html",
+        metadata=head,
+        styles="\n".join(styles),
+        page_class=page_class,
+        kind=kind,
+        brand=brand(),
+        nav_links="".join(links),
+        theme=asset("theme.html"),
+        caption=caption,
+        title=title,
+        illustration=illustration,
+        content=content,
+        footer=copyright_footer(config),
+        scripts="\n".join(scripts),
+    )
     path.write_text(bootstrap(html), encoding="utf-8")
 
 

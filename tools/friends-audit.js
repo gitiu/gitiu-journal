@@ -1,7 +1,14 @@
 async page => {
-  // Domains from the current 友情链接 table in backup/友链.md.
-  const expected = ['bugxia.com', 'www.zjh336.cn', 'www.yuoo.cn', 'mikublog.com'];
   const origin = new URL(page.url()).origin;
+  const response = await page.request.get(origin + '/gitiu-post-meta.json');
+  if (!response.ok()) throw Error('Could not read the post index');
+  const index = await response.json();
+  // Match the fixed fictional post from preview_snapshot.py, independently of the friend cards.
+  const preview = index.P101?.postTitle === '小城手记：从书桌走到河边';
+  const expected = preview
+    ? ['example.org', 'example.net', 'example.com']
+    : ['bugxia.com', 'www.zjh336.cn', 'www.yuoo.cn', 'mikublog.com'];
+  const expectedRule = preview ? '带上站名、网址和一句介绍' : '建站半年以上';
   const externalRequests = new Set();
   const recordRequest = request => {
     const url = new URL(request.url());
@@ -31,7 +38,7 @@ async page => {
     }
     await page.locator('.friend-application summary').click();
     if (!await page.locator('.friend-rules').isVisible()) throw Error('Application hidden');
-    if (!await page.locator('.friend-rules').textContent().then(t => t.includes('建站半年以上'))) throw Error('Lost rules');
+    if (!await page.locator('.friend-rules').textContent().then(t => t.includes(expectedRule))) throw Error('Lost rules');
     await page.setViewportSize({width:390,height:844});
     if (await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth)) throw Error('Expanded overflow');
     await page.locator('.friend-application summary').click();

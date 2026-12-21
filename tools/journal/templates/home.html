@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-color-mode="light">
+<head>
+${metadata}
+<style>
+${base_css}
+${journal_css}
+${home_css}
+</style>
+</head>
+<body class="gitiu-home">
+<header id="header">
+<a href="/" id="buttonHome" aria-label="首页">${brand}</a>
+<nav aria-label="探索博客"><a href="/tag.html">归档</a><a href="/talk.html">说说</a><a href="/link.html">友链</a><a href="/about.html">关于</a>${theme}</nav>
+</header>
+<main id="content" class="gitiu-bento-grid">
+  <section class="cover">
+    <div class="intro">
+      <h1>${headline}</h1>
+      <div class="stats"><a href="/tag.html#文章"><b>${article_count}</b> 篇文章</a><a href="/talk.html"><b>${note_count}</b> 则说说</a>${timeline}</div>
+    </div>
+    ${landscape}
+    <button id="motion" type="button" hidden aria-label="暂停风景动画"></button>
+  </section>
+  <section class="journal">
+    <header><h2>${section_title}</h2><a href="tag.html#文章">全部文章 ↗</a></header>
+    <div class="gitiu-post-list">${post_items}</div>
+  </section>
+  <aside><a class="gitiu-quick-card" href="talk.html">
+    <header><span>最新说说</span><span>全部动态 ↗</span></header>
+    <p>“${latest_note}”</p>
+    <time>${latest_note_date}</time>
+  </a>
+  <div class="extras">
+    <a class="gitiu-control" href="tag.html?search" aria-label="搜索" title="搜索"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>搜索文章</a>
+    <a class="gitiu-control" href="rss.xml"><svg viewBox="0 0 24 24"><circle cx="5" cy="19" r="1"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/></svg>RSS 订阅</a>
+  </div></aside>
+</main>
+${footer}
+<script>
+(() => {
+${home_script}
+${days_script}
+${motion_script}
+})();
+</script>
+</body>
+</html>
