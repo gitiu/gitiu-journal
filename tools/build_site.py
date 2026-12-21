@@ -34,8 +34,17 @@ def assemble(snapshot: Path, output: Path, *, local_images_only: bool = False) -
         (stage / "docs").mkdir(parents=True)
         for name in SNAPSHOT_DOCS:
             copy2(snapshot / "docs" / name, stage / "docs" / name)
-        for name in ("README.md", "blogBase.json", "render.json"):
+        for name in ("blogBase.json", "render.json"):
             copy2(snapshot / name, stage / name)
+        readme = (snapshot / "README.md").read_text(encoding="utf-8").rstrip()
+        links = (
+            (PROJECT / "tools" / "repository-links.md")
+            .read_text(encoding="utf-8")
+            .strip()
+        )
+        (stage / "README.md").write_text(
+            f"{readme}\n\n{links}\n", encoding="utf-8", newline="\n"
+        )
         copytree(snapshot / "backup", stage / "backup")
         for name in ("config.json", "publication.json"):
             copy2(PROJECT / name, stage / name)
